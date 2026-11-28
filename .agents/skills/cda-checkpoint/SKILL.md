@@ -176,4 +176,4 @@ Output a 7-line summary:
 6. Friction: the Step 5b proposal and the cost behind it, or `none`.
 7. Git persistence: the new commit SHA and summary when committed, otherwise `CHECKPOINT NOT PERSISTED IN GIT: commit required` plus the reason. Do not diagnose unrelated uncommitted work in this summary.
 
-After a compaction, add one line on what this checkpoint could see: how many times the session compacted, which compaction summaries it read, and how many of the user's messages the Step 1 extract read. With no readable transcript, say that corrections and earlier findings may be missing.
+After a compaction, add one line on what this checkpoint could see: how many times the session compacted, which compaction summaries it read, and how many of the user's inputs the Step 1 extract read in each channel. With no readable transcript, say that corrections and earlier findings may be missing.
