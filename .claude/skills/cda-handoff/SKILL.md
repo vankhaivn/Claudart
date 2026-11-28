@@ -25,9 +25,7 @@ Before writing, inspect the shared handoff slot. Never silently overwrite an unc
 
 ### Step 1 — Chronological analysis pass
 
-When this session's context has been compacted, a summary has replaced the user's wording. First extract the user's own messages from the session transcript with a bounded command that keeps each message whole, including answers given through question prompts, messages with an attachment and messages sent while the agent was working, and never read the whole file; the compaction summary names the transcript path. Take the user's requests, constraints and Rule 3 quotes from that extract. When no transcript can be read, say so in the report.
-
-When it was compacted more than once, the summary in view has replaced the earlier ones. Read every earlier compaction summary from the same transcript with a bounded command and take the phases they cover from them. A summary points to a fact; confirm what the baton relies on before writing it.
+When this session's context has been compacted, a summary has replaced the user's wording and the earlier phases. First run `python3 .claude/scripts/transcript-digest.py <transcript>` on the transcript the compaction summary names and read its whole output: every compaction summary and every input the user sent, whole and by channel. When the script cannot run, extract the same as `cda-checkpoint` Step 1 describes. Take the user's requests, constraints and Rule 3 quotes from the inputs, and the phases the earlier summaries cover from them. A summary points to a fact; confirm what the baton relies on before writing it. When no transcript can be read, say so in the report.
 
 Walk the conversation oldest → newest. For each phase identify:
 
