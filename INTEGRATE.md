@@ -73,7 +73,7 @@ Only empty seeds are distributed. Existing state is project-owned and preserved 
 **Claude adapter** (root `CLAUDE.md` + `.claude/`):
 
 - `.claude/CLAUDE.md` is the source template for the canonical downstream root `CLAUDE.md`; do not install a duplicate under `.claude/`;
-- `.claude/skills/` (one folder per workflow, with any bundled scripts or references), `.claude/agents/`, path-scoped `.claude/rules/`, conditional `.claude/references/`, and read-only checker helpers under `.claude/scripts/`.
+- `.claude/skills/` (one folder per workflow, with any bundled scripts or references), `.claude/agents/`, path-scoped `.claude/rules/`, conditional `.claude/references/`, and read-only helpers under `.claude/scripts/`: the checkers and the transcript digest.
 
 **Codex adapter** (`.codex/` + `.agents/skills/`):
 
