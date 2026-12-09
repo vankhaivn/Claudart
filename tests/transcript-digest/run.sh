@@ -37,7 +37,7 @@ cat >"$T" <<EOF
 {"type":"user","timestamp":"2026-01-01T00:00:04Z","message":{"role":"user","content":[{"type":"image","source":{"type":"base64","media_type":"image/png","data":"AA=="}},{"type":"text","text":"see this screenshot"}]}}
 {"type":"attachment","timestamp":"2026-01-01T00:00:05Z","attachment":{"type":"queued_command","prompt":"also check the log","origin":{"kind":"human"}}}
 {"type":"attachment","timestamp":"2026-01-01T00:00:05Z","attachment":{"type":"queued_command","prompt":"<agent-message>a subagent report</agent-message>","origin":{"kind":"peer"}}}
-{"type":"user","timestamp":"2026-01-01T00:00:06Z","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"q","content":"answered"}]},"toolUseResult":{"answers":{"Which build?":"the second"}}}
+{"type":"user","timestamp":"2026-01-01T00:00:06Z","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"q","content":"answered"}]},"toolUseResult":{"answers":{"Which build?":"the second","Which region?":"eu"}}}
 {"type":"user","timestamp":"2026-01-01T00:00:07Z","message":{"role":"user","content":"<task-notification>done</task-notification>"}}
 {"type":"user","timestamp":"2026-01-01T00:00:07Z","origin":{"kind":"peer"},"message":{"role":"user","content":"started by another session"}}
 {"type":"user","isSidechain":true,"timestamp":"2026-01-01T00:00:07Z","message":{"role":"user","content":"a subagent prompt"}}
@@ -51,7 +51,7 @@ OUT="$TMP_ROOT/out.txt"
 python3 "$SCRIPT" "$T" >"$OUT" 2>&1
 if [[ $? -eq 0 ]]; then pass "digest exits 0"; else fail "digest exits 0"; fi
 expect "$OUT" '^compactions: 1$' "counts compactions"
-expect "$OUT" '^user inputs: 6 \(3 typed, 1 with an attachment, 1 sent while the agent worked, 1 answered in a question prompt\)$' "counts inputs per channel"
+expect "$OUT" '^user inputs: 7 \(3 typed, 1 with an attachment, 1 sent while the agent worked, 2 answered in a question prompt\)$' "counts inputs per channel"
 expect "$OUT" '^unreadable lines skipped: 1$' "reports unreadable lines"
 LINE=$(grep '^Fix the importer\. ' "$OUT")
 if [[ ${#LINE} -eq 2017 ]]; then pass "keeps a long message whole"; else fail "keeps a long message whole"; fi
@@ -60,6 +60,7 @@ expect "$OUT" '^/compact keep the plan$' "keeps a slash command with its argumen
 expect "$OUT" '^see this screenshot$' "reads a message with an attachment"
 expect "$OUT" '^also check the log$' "reads a message sent while the agent worked"
 expect "$OUT" '^Which build\? → the second$' "reads a question prompt answer"
+expect "$OUT" '^Which region\? → eu$' "reads every answer in a question prompt"
 expect "$OUT" 'The importer read the wrong column' "keeps the summary's errors"
 expect "$OUT" '^5\. Pending Tasks:$' "keeps the sections after a left-out one"
 expect "$OUT" '^2\. Files and Code Sections: \[left out: [0-9]+ characters\]$' "leaves out the file and code listing"

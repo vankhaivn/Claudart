@@ -6,8 +6,9 @@ Usage: python3 .claude/scripts/transcript-digest.py <transcript.jsonl>
 Prints every compaction summary without its file and code listing and its copy of the user's messages, then every
 input the user sent, whole and in order, with its transcript line, time, channel and the number of tool calls that
 followed it. Channels: typed, with an attachment, sent while the agent was working, and answered in a question
-prompt. Tool results, reminders, notifications, subagent hand-backs, skill bodies and turns another session started
-are left out. Read-only. Exit 0 on success, 2 when the file cannot be read or holds no user record.
+prompt, counted per answer. Tool results, reminders, notifications, subagent hand-backs, skill bodies and turns
+another session started are left out. Read-only. Exit 0 on success, 2 when the file cannot be read or holds no user
+record.
 """
 
 import json
@@ -87,7 +88,7 @@ def summary_text(content):
 
 
 def user_input(rec):
-    """(channel, text) for a record the user sent, or None."""
+    """(channel, text, count) for a record the user sent, or None; count is the number of answers in a prompt."""
     if rec.get("isSidechain"):
         return None
     if rec.get("type") == "attachment":
@@ -96,13 +97,13 @@ def user_input(rec):
             return None
         prompt = att.get("prompt")
         text = clean(texts(prompt))
-        return ("queued", text) if text else None
+        return ("queued", text, 1) if text else None
     if rec.get("type") != "user" or rec.get("isMeta") or rec.get("isCompactSummary"):
         return None
     result = rec.get("toolUseResult")
     if isinstance(result, dict) and isinstance(result.get("answers"), dict):
         answers = [f"{q} → {a}" for q, a in result["answers"].items() if isinstance(a, str) and a.strip()]
-        return ("prompt", "\n".join(answers)) if answers else None
+        return ("prompt", "\n".join(answers), len(answers)) if answers else None
     if result is not None or not human(rec.get("origin")) or rec.get("turnOrigin") not in (None, "human"):
         return None
     content = (rec.get("message") or {}).get("content")
@@ -110,8 +111,8 @@ def user_input(rec):
         return None
     text = clean(texts(content))
     if has_file(content):
-        return ("attachment", text or "[an image or document with no text]")
-    return ("typed", text) if text else None
+        return ("attachment", text or "[an image or document with no text]", 1)
+    return ("typed", text, 1) if text else None
 
 
 def tool_calls(rec):
@@ -145,22 +146,22 @@ def main(argv):
             continue
         found = user_input(rec)
         if found:
-            inputs.append([number, rec.get("timestamp", ""), found[0], found[1], 0])
+            inputs.append([number, rec.get("timestamp", ""), found[0], found[1], 0, found[2]])
         elif inputs:
             inputs[-1][4] += tool_calls(rec)
     if not users:
         print(f"no user record found in {argv[1]}; read the transcript by hand", file=sys.stderr)
         return 2
-    counts = {c: sum(1 for i in inputs if i[2] == c) for c in CHANNELS}
+    counts = {c: sum(i[5] for i in inputs if i[2] == c) for c in CHANNELS}
     print(f"transcript: {argv[1]}")
     print(f"compactions: {len(summaries)}")
-    print(f"user inputs: {len(inputs)} ({', '.join(f'{counts[c]} {LABELS[c]}' for c in CHANNELS)})")
+    print(f"user inputs: {sum(counts.values())} ({', '.join(f'{counts[c]} {LABELS[c]}' for c in CHANNELS)})")
     if unreadable:
         print(f"unreadable lines skipped: {unreadable}")
     for n, (number, ts, text) in enumerate(summaries, 1):
         print(f"\n=== compaction summary {n} of {len(summaries)}, line {number}, {ts}\n{text}")
     print("\n=== user inputs")
-    for number, ts, channel, text, calls in inputs:
+    for number, ts, channel, text, calls, _ in inputs:
         print(f"\n--- line {number}, {ts}, {LABELS[channel]}, {calls} tool calls after\n{text}")
     return 0
 
