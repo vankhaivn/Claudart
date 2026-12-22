@@ -8,7 +8,6 @@
 #   --claude     Install the Claude Code layer (explicit, same as default)
 #   --codex      Install shared state and Codex (.codex/ + .agents/ + AGENTS.md)
 #   --both       Install both Claude and Codex layers
-#   --project-docs  Add the optional Project Docs module to selected layers
 #   --force      Refresh adapter files; preserve shared project state
 #   --help       Show this help text
 
@@ -20,7 +19,6 @@ TARBALL_URL="https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz"
 
 INSTALL_CLAUDE=true
 INSTALL_CODEX=false
-INSTALL_PROJECT_DOCS=false
 FORCE=false
 
 # ── helpers ──────────────────────────────────────────────────────────────────
@@ -44,7 +42,6 @@ OPTIONS
   --claude     Install the Claude Code layer (explicit)
   --codex      Install the Codex layer instead
   --both       Install both Claude Code and Codex layers
-  --project-docs  Add the optional Project Docs module to selected layers
   --force      Refresh adapter files; never overwrite shared project state
   --help       Show this help text
 
@@ -56,10 +53,6 @@ ADAPTERS
   Claude Code (default)   .claude/  +  CLAUDE.md at project root
   Codex                   .codex/  +  .agents/  +  AGENTS.md at project root
   Both                    all of the above
-
-OPTIONAL MODULES
-  --project-docs           Project documentation lifecycle skill and references
-                          Does not generate or migrate your project documentation
 EOF2
 }
 
@@ -70,7 +63,6 @@ for arg in "$@"; do
     --claude) INSTALL_CLAUDE=true;  INSTALL_CODEX=false ;;
     --codex)  INSTALL_CLAUDE=false; INSTALL_CODEX=true ;;
     --both)   INSTALL_CLAUDE=true;  INSTALL_CODEX=true ;;
-    --project-docs) INSTALL_PROJECT_DOCS=true ;;
     --force)  FORCE=true ;;
     --help|-h) show_help; exit 0 ;;
     *) printf '%s Unknown option: %s\n' "$(red "error")" "$arg" >&2; exit 1 ;;
@@ -101,17 +93,7 @@ UPSTREAM_COMMIT="$(gzip -dc "$ARCHIVE" 2>/dev/null | head -c 1024 |
   LC_ALL=C grep -ao 'comment=[0-9a-f]\{40\}' | head -n 1 | cut -d= -f2)" || true
 [[ -n "$UPSTREAM_COMMIT" ]] || UPSTREAM_COMMIT=unknown
 
-# Check the selected module before copying any files.
-if [[ "$INSTALL_PROJECT_DOCS" == true ]]; then
-  MODULE_ROOT="$TMPDIR/modules/project-docs"
-  if { [[ "$INSTALL_CLAUDE" == true ]] && [[ ! -f "$MODULE_ROOT/.claude/skills/cda-project-docs/SKILL.md" ]]; } ||
-     { [[ "$INSTALL_CODEX" == true ]] && [[ ! -f "$MODULE_ROOT/.agents/skills/cda-project-docs/SKILL.md" ]]; }; then
-    printf '%s Project Docs payload is missing from the downloaded source.\n' "$(red "error")" >&2
-    exit 1
-  fi
-fi
-
-# Shared state has a fixed, empty seed payload. Never copy live work, handoffs,
+# Shared state has a fixed, empty seed payload. Never copy live work
 # or arbitrary files from the upstream state tree into a project.
 STATE_SEEDS=(
   CONTEXT.md JOURNAL.md OWNER.md knowledge/INDEX.md tasks/index.md
@@ -172,31 +154,33 @@ copy_file_from_src() {
   (( COPIED++ )) || true
 }
 
-# Copy a runtime tree, optionally from a module's source directory.
 copy_tree() {
-  local root="$1"         # e.g. ".claude"
-  local prefix="${2:-}"   # e.g. "modules/project-docs/"
-  local src_root="$TMPDIR/$prefix$root"
-
-  if [[ ! -d "$src_root" ]]; then
-    return
-  fi
-
   while IFS= read -r src_file; do
-    local rel="${src_file#"$TMPDIR/$prefix"}"
+    local rel="${src_file#"$TMPDIR/"}"
     # Runtime loaders are installed at the project root, not inside adapters.
     if [[ "$rel" == .codex/AGENTS.md || "$rel" == .claude/CLAUDE.md ]]; then continue; fi
-    copy_file_from_src "$prefix$rel" "$rel"
-  done < <(find "$src_root" -type f | sort)
+    copy_file_from_src "$rel" "$rel"
+  done < <(find "$TMPDIR/$1" -type f | sort)
 }
 
 # A layer's base commit is recorded only when its whole payload was written,
 # so a skipped older file is never attributed to the new commit.
 RECORDED=()
 record_if_complete() {
-  if [[ "$SKIPPED" -eq "$2" ]]; then
+  if [[ "$SKIPPED" -eq "$2" ]] && no_leftover_workflows "$3"; then
     RECORDED+=("$1")
   fi
+}
+
+# A cda- workflow the source does not ship means the layer is not this version.
+no_leftover_workflows() {
+  local dir clean=true
+  for dir in "$DEST/$1"/cda-*; do
+    [[ -d "$dir" && ! -d "$TMPDIR/$1/${dir##*/}" ]] || continue
+    printf '  %s  %s is installed but not shipped; retire it through INTEGRATE.md\n' "$(yellow "note")" "$1/${dir##*/}"
+    clean=false
+  done
+  [[ "$clean" == true ]]
 }
 
 # Replace the recorded layers' lines and keep every other line.
@@ -240,7 +224,7 @@ if [[ "$INSTALL_CLAUDE" == true ]]; then
   printf '\n%s\n' "$(bold "Claude Code layer")"
   before=$SKIPPED
   copy_tree ".claude"
-  record_if_complete claude "$before"
+  record_if_complete claude "$before" .claude/skills
 
   # Loaders contain project-authored routes. Existing root content is reconciled
   # by the integration protocol, not replaced by a forced payload refresh.
@@ -258,7 +242,7 @@ if [[ "$INSTALL_CODEX" == true ]]; then
   before=$SKIPPED
   copy_tree ".codex"
   copy_tree ".agents"
-  record_if_complete codex "$before"
+  record_if_complete codex "$before" .agents/skills
 
   # Loaders contain project-authored routes. Existing root content is reconciled
   # by the integration protocol, not replaced by a forced payload refresh.
@@ -267,20 +251,6 @@ if [[ "$INSTALL_CODEX" == true ]]; then
     (( SKIPPED++ )) || true
   else
     copy_file_from_src ".codex/AGENTS.md" "AGENTS.md"
-  fi
-fi
-
-if [[ "$INSTALL_PROJECT_DOCS" == true ]]; then
-  printf '\n%s\n' "$(bold "Project Docs module (selected layers)")"
-  if [[ "$INSTALL_CLAUDE" == true ]]; then
-    before=$SKIPPED
-    copy_tree ".claude" "modules/project-docs/"
-    record_if_complete project-docs/claude "$before"
-  fi
-  if [[ "$INSTALL_CODEX" == true ]]; then
-    before=$SKIPPED
-    copy_tree ".agents" "modules/project-docs/"
-    record_if_complete project-docs/codex "$before"
   fi
 fi
 
@@ -304,8 +274,5 @@ if [[ "$INSTALL_CODEX" == true ]]; then
   # The dollar-prefixed skill names are intentional literals.
   # shellcheck disable=SC2016
   printf '  Codex        →  open project, run $cda-start\n'
-fi
-if [[ "$INSTALL_PROJECT_DOCS" == true ]]; then
-  printf '  Project Docs →  use init for a new idea, adopt for an existing project\n'
 fi
 printf '\n'

@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# Read-only mechanical installation checks. Semantic doctor decisions remain
-# with the calling agent. Bash 3.2 and POSIX awk/find/sort are sufficient.
+# Read-only mechanical installation checks. Whether instructions and claims are
+# right remains with the calling agent. Bash 3.2 and POSIX awk/find/sort are sufficient.
 set -u
 LC_ALL=C; export LC_ALL
 
@@ -27,6 +27,10 @@ Usage: doctor-check.sh [options]
 
 Exit: 0 below threshold; 1 contract findings; 2 usage or incomplete checker.
 Findings: ERROR|Dxxx|path:line|message (also WARNING, INFO, and K codes).
+It checks structure, metadata, links, sizes and task workspaces, and runs
+knowledge-check.sh once, so do not run that again. It changes nothing, reads no
+attachments and cannot tell whether a statement is true. On exit 2 the check is
+incomplete: report that instead of calling the installation healthy.
 EOF
 }
 usage_error() {
@@ -132,7 +136,7 @@ private_path() {
 
 excluded_prose() {
   case "/$1/" in
-    */.claudart/tasks/*|*/.claudart/specs/*|*/.claudart/knowledge/*|*/.claudart/CONTEXT.md/*|*/.claudart/JOURNAL.md/*|*/.claudart/HANDOFF.md/*) return 0 ;;
+    */.claudart/tasks/*|*/.claudart/specs/*|*/.claudart/knowledge/*|*/.claudart/CONTEXT.md/*|*/.claudart/JOURNAL.md/*|*/.claudart/LATER.md/*) return 0 ;;
   esac
   return 1
 }
@@ -217,19 +221,20 @@ fi
 require_dir "$LAYER_DIR" ERROR "restore CLAUDART adapter"
 require_dir "$STATE_DIR" ERROR "restore shared project state"
 require_file "$LOADER" ERROR "restore the $LAYER loader"
-require_file "$STATE_DIR/CONTEXT.md" WARNING "run the checkpoint workflow"
-require_file "$STATE_DIR/JOURNAL.md" WARNING "run the checkpoint workflow"
+require_file "$STATE_DIR/CONTEXT.md" WARNING "restore the state seed"
+require_file "$STATE_DIR/JOURNAL.md" WARNING "restore the state seed"
 require_file "$STATE_DIR/OWNER.md" INFO "restore the owner profile seed"
 require_dir "$STATE_DIR/knowledge" WARNING "restore the knowledge seed"
 require_file "$STATE_DIR/knowledge/INDEX.md" WARNING "restore the knowledge seed"
-require_dir "$STATE_DIR/tasks" WARNING "run the plan workflow"
-require_file "$STATE_DIR/tasks/index.md" WARNING "run the checkpoint workflow"
-require_dir "$STATE_DIR/tasks/done" WARNING "run the checkpoint workflow"
-require_dir "$STATE_DIR/specs" INFO "run the spec workflow when needed"
-require_file "$STATE_DIR/specs/INDEX.md" INFO "run the spec workflow when needed"
-require_dir "$STATE_DIR/specs/done" INFO "run the spec workflow when needed"
+require_dir "$STATE_DIR/tasks" WARNING "restore the task seed"
+require_file "$STATE_DIR/tasks/index.md" WARNING "restore the state seed"
+require_dir "$STATE_DIR/tasks/done" WARNING "restore the state seed"
+require_dir "$STATE_DIR/specs" INFO "restore the spec seed"
+require_file "$STATE_DIR/specs/INDEX.md" INFO "restore the spec seed"
+require_dir "$STATE_DIR/specs/done" INFO "restore the spec seed"
 require_dir "$LAYER_DIR/scripts" ERROR "restore CLAUDART scripts"
 require_file "$LAYER_DIR/scripts/knowledge-check.sh" ERROR "restore knowledge checker"
+require_file "$LAYER_DIR/scripts/state.sh" ERROR "restore state script"
 
 line_count_signal() {
   count_rel=$1; count_limit=$2; count_code=$3; count_level=$4
@@ -243,6 +248,17 @@ line_count_signal() {
   if [ "$count_value" -gt "$count_limit" ]; then
     add "$count_level" "$count_code" "$count_rel" 1 "line count exceeds $count_limit; review size"
   fi
+}
+
+byte_count_signal() {
+  size_rel=$1; size_limit=$2; size_code=$3
+  private_path "$size_rel" && return
+  has_symlink "$size_rel" && return
+  [ -f "$ROOT/$size_rel" ] && [ -r "$ROOT/$size_rel" ] || return
+  size_value=$(wc -c <"$ROOT/$size_rel" 2>/dev/null | tr -d '[:space:]')
+  case "$size_value" in ''|*[!0-9]*) add ERROR D905 "$size_rel" 1 "cannot measure size"; INCOMPLETE=1; return ;; esac
+  [ "$size_value" -le "$size_limit" ] ||
+    add WARNING "$size_code" "$size_rel" 1 "$size_value bytes exceed $size_limit; move detail to the file that owns it"
 }
 
 line_length_signal() {
@@ -263,52 +279,18 @@ line_length_signal() {
 }
 
 line_count_signal "$LOADER" 100 D110 WARNING
-line_count_signal "$STATE_DIR/CONTEXT.md" 150 D111 WARNING
+byte_count_signal "$STATE_DIR/CONTEXT.md" 8192 D111
 line_count_signal "$STATE_DIR/OWNER.md" 60 D116 WARNING
 line_length_signal "$STATE_DIR/CONTEXT.md" 400 D117
 line_length_signal "$STATE_DIR/OWNER.md" 400 D118
-if [ -f "$ROOT/$STATE_DIR/HANDOFF.md" ] && ! has_symlink "$STATE_DIR/HANDOFF.md"; then
-  add INFO D112 "$STATE_DIR/HANDOFF.md" 1 "unconsumed handoff baton present"
-  line_count_signal "$STATE_DIR/HANDOFF.md" 150 D113 ERROR
-  handoff_created=$(awk '
-    NR==1 { if($0!="---") exit; next }
-    $0=="---" { exit }
-    NR>30 { exit }
-    /^created:[ \t]*/ { sub(/^created:[ \t]*/,""); gsub(/["\047]/, ""); print; exit }
-  ' "$ROOT/$STATE_DIR/HANDOFF.md" 2>/dev/null) || handoff_created=
-  if [ -n "$handoff_created" ]; then
-    selected_today=${TODAY_OVERRIDE:-$(date +%Y-%m-%d 2>/dev/null || :)}
-    handoff_age=$(printf '%s\n%s\n' "$handoff_created" "$selected_today" | awk '
-      function ordinal(s, y,m,d,era,yoe,mp,doy,doe) {
-        if(s !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) return -1
-        y=substr(s,1,4)+0; m=substr(s,6,2)+0; d=substr(s,9,2)+0
-        if(m<1 || m>12 || d<1 || d>31) return -1
-        if(m<=2) y--
-        era=int(y/400); yoe=y-era*400; mp=m+(m>2?-3:9)
-        doy=int((153*mp+2)/5)+d-1
-        doe=yoe*365+int(yoe/4)-int(yoe/100)+doy
-        return era*146097+doe
-      }
-      NR==1 { created=ordinal($0) }
-      NR==2 { today=ordinal($0); if(created<0 || today<0) print "invalid"; else print today-created }
-    ')
-    case "$handoff_age" in
-      invalid) add WARNING D114 "$STATE_DIR/HANDOFF.md" 1 "handoff created date needs review" ;;
-      -*) add WARNING D114 "$STATE_DIR/HANDOFF.md" 1 "handoff created date is in the future" ;;
-      ''|*[!0-9]*) add WARNING D114 "$STATE_DIR/HANDOFF.md" 1 "handoff created date needs review" ;;
-      *) [ "$handoff_age" -le 7 ] || add WARNING D115 "$STATE_DIR/HANDOFF.md" 1 "handoff is older than seven days" ;;
-    esac
-  fi
-fi
 if [ "$LAYER" = codex ]; then
   require_dir .codex/guidelines ERROR "restore core guidelines"
   for rule in ai-behavior code-health git-workflow task-management agent-delegation spec-workflow knowledge-management; do
     require_file ".codex/guidelines/$rule.md" ERROR "restore core guideline"
   done
-  require_dir .codex/agents WARNING "restore agent metadata directory"
   require_file .codex/config.toml ERROR "restore Codex configuration"
   require_dir .agents/skills ERROR "restore core skills"
-  for skill in cda-start cda-checkpoint cda-learn cda-doctor cda-tidy cda-task cda-handoff cda-spec cda-spec-run cda-upgrade cda-whiteboard; do
+  for skill in cda-start cda-checkpoint cda-task cda-spec cda-spec-run cda-tidy cda-upgrade cda-whiteboard; do
     require_file ".agents/skills/$skill/SKILL.md" ERROR "restore core skill"
   done
   queue_tree .codex/guidelines
@@ -320,10 +302,9 @@ else
     require_file ".claude/rules/$rule.md" ERROR "restore core rule"
   done
   require_dir .claude/skills ERROR "restore core skills"
-  for skill in cda-start cda-learn cda-doctor cda-checkpoint cda-task cda-handoff cda-spec cda-spec-run cda-tidy cda-upgrade cda-whiteboard; do
+  for skill in cda-start cda-checkpoint cda-task cda-spec cda-spec-run cda-tidy cda-upgrade cda-whiteboard; do
     require_file ".claude/skills/$skill/SKILL.md" ERROR "restore core skill"
   done
-  require_dir .claude/agents WARNING "restore agent directory"
   queue_tree .claude/rules
   queue_tree .claude/commands
   queue_tree .claude/skills
@@ -664,7 +645,7 @@ else
   esac
 fi
 
-add INFO D000 "$LOADER" 1 "mechanical checks only; semantic doctor review remains"
+add INFO D000 "$LOADER" 1 "mechanical checks only; they do not judge whether content is right"
 LC_ALL=C sort "$FINDINGS" || exit 2
 [ "$INCOMPLETE" -eq 0 ] || exit 2
 [ "$CONTRACT" -eq 0 ] || exit 1

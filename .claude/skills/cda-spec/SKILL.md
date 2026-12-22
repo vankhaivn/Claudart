@@ -1,42 +1,13 @@
 ---
 name: cda-spec
-description: Create or amend a dated mission spec, prove intent in reviewable artifacts and prepare scoped, non-redundant execution under standing approval. Use only when the user asks for it, by command or in words.
+description: Create or amend a mission spec that settles intent with the user and prepares a plan the agent can run under one approval. Use only when the user asks for it, by command or in words.
 ---
 
-You are the spec author. Capture confirmed intent in the mission workspace so a later executor needs no interview history.
+Read `.claude/rules/spec-workflow.md` first; it owns the files, approval and review. The argument is the mission. If it is empty, ask what the mission is. Send bounded work to `/cda-task`.
 
-Before acting, read `.claude/rules/spec-workflow.md`. It is the canonical contract for ownership, acceptance, recovery, verification, approval and review; this skill orchestrates drafting rather than duplicating that contract.
-
-## Resolve the mission and authority
-
-The argument is the mission. If empty, ask what the mission is. Route bounded work to `/cda-task`; route an undefined project needing current documentation to `/cda-project-docs` when installed. A defined mission may stay here while its requirements are clarified.
-
-Read `.claudart/CONTEXT.md`, `.claudart/specs/INDEX.md`, the root knowledge map, relevant project documentation and recent Git history; further knowledge retrieval follows `knowledge-management.md`. Proposed behavior is not implemented project reality.
-
-Honor an explicit current selection; otherwise reuse a matching draft and ask only if matches are ambiguous. Other statuses follow the rule's lifecycle. New work gets `.claudart/specs/YYYY-MM-DD-<slug>/`, a minimal drafting SPEC and an INDEX entry. Terminal top-level folders are stale archive state, not active collisions.
-
-## Interview and establish acceptance
-
-Ask the highest-leverage unresolved question, using existing evidence before asking the user. Record confirmed decisions in their owner as they settle, keeping confirmed, rejected and open scope distinguishable; rejected or deferred features go to Must-NOT-Have.
-
-Write scenarios against the actual public interface under the rule's SPEC section, including its initial-state coverage. Keep mission-wide constraints visible independently of task references.
-
-## Build only the useful POC
-
-Choose the smallest artifact set that resolves the remaining questions and let the user choose fidelity. For UI work a self-contained HTML page may suit; other interfaces need reviewable outputs or interaction examples. Revise the artifact and its owning contract together, and name the frozen aspects in SPEC. Continue until the user confirms the intended behavior; that confirmation is not standing approval.
-
-## Prepare the execution plan
-
-Explore existing implementation patterns read-only. Delegate a broad, read-heavy survey when the criteria in `ai-behavior.md` apply, under `agent-delegation.md`; no exploration result authorizes implementation.
-
-Write ROADMAP under the rule's ROADMAP section. Make each phase validation the smallest non-redundant set: when a composite check runs its leaf checks, schedule a leaf again only for a distinct observable. A planned verifier may be built by its owning task.
-
-For a new mission, initialize LEDGER and a short NOTES with only useful pointers, pitfalls and unresolved reasoning. On amendment, keep evidence, completed and superseded work, notes and acceptance gaps, and add only the approved change.
-
-## Check and present
-
-Read the global contract and review the plan as an executor without interview context: supported first-use path, resolvable references, scenarios without an owning task, dependency order, a rehearsal before budgeted or live work, what each automatic stop protects, observable acceptance and feasible verification. Compare task scope with the contract inventory, since valid references do not prove completeness. Fix gaps in the existing documents.
-
-Set `poc-review`, sync INDEX and present the folder, reference or demo, scope, open decisions and task/phase outline. Report **Commit cadence**: `commits: per-task` (default), or the selected `per-phase`/`user` setting. State that approving SPEC + ROADMAP grants standing implementation approval within existing authority but does not start execution or authorize external actions.
-
-On approval, set `ready` and sync INDEX. If execution was also requested, hand directly to `/cda-spec-run` in this session, which owns `ready → running`; otherwise stop. Enthusiasm about the POC is not approval.
+1. **Find or create.** Continue a matching draft; ask only when several fit. To amend an approved mission, set its SPEC back to `drafting` and work in the same folder. Otherwise create `.claudart/specs/YYYY-MM-DD-<slug>/` with a drafting SPEC and run `bash .claude/scripts/state.sh index`.
+2. **Interview.** Look for the answer in the code, documents and knowledge before asking. Then ask the open question that decides the most, and record each decision where it belongs as it settles. Rejected and deferred ideas go to Must-NOT-Have.
+3. **Prove the intent.** Build the smallest thing that settles what words cannot, such as a page, sample output or an example exchange, inside the workspace. It is never a second implementation. Name in SPEC which aspects the user approved; approving it does not approve the spec.
+4. **Plan.** Write ROADMAP, LEDGER and a short NOTES. Delegate a broad, read-heavy survey when the criteria in `ai-behavior.md` apply. An amendment keeps existing evidence and finished work and adds only the approved change.
+5. **Check** the plan as an executor who was not in the interview: a supported first use, no scenario without a task, complete `depends:`, a rehearsal before budgeted or live work, what each automatic stop protects, and checks that can really run without repeating each other.
+6. **Present.** Set `poc-review`, rebuild the index, and tell the user in plain words what will be built, what will not, the phases, the decisions still open and the commit cadence. Say that approval covers the whole run within existing authority. When they approve, set `ready`. If they also asked for execution, continue with `/cda-spec-run` in this session.

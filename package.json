@@ -3,16 +3,17 @@
   "scripts": {
     "format:md": "prettier --write \"**/*.md\"",
     "format:md:check": "prettier --check \"**/*.md\"",
-    "check:shell": "for script in install.sh .claude/scripts/*.sh .codex/scripts/*.sh .claude/skills/cda-tidy/scripts/*.sh .agents/skills/cda-tidy/scripts/*.sh .claude/skills/cda-whiteboard/scripts/*.sh .agents/skills/cda-whiteboard/scripts/*.sh tests/knowledge-check/run.sh tests/spec-workflow/run.sh tests/task-workspaces/run.sh tests/tidy/run.sh tests/transcript-digest/run.sh; do /bin/bash -n \"$script\" || exit; done",
+    "sync:codex": "node tools/sync-codex.mjs",
+    "sync:codex:check": "node tools/sync-codex.mjs --check",
+    "check:shell": "for script in install.sh .claude/scripts/*.sh .claude/skills/*/scripts/*.sh tests/*/run.sh; do /bin/bash -n \"$script\" || exit; done",
+    "test:state": "node tests/state/run.mjs",
     "test:knowledge": "/bin/bash tests/knowledge-check/run.sh",
-    "test:spec-workflow": "/bin/bash tests/spec-workflow/run.sh",
-    "check": "npm run format:md:check && npm run check:shell && npm run test:knowledge && npm run test:spec-workflow && npm run test:task-workspaces && npm run test:tidy && npm run test:transcript-digest && npm run test:doctor && npm run test:instruction-loading",
-    "hooks:install": "git config core.hooksPath .githooks",
-    "test:task-workspaces": "/bin/bash tests/task-workspaces/run.sh",
-    "test:instruction-loading": "node tests/instruction-loading/run.mjs",
-    "test:doctor": "node tests/doctor-check/run.mjs",
     "test:tidy": "/bin/bash tests/tidy/run.sh",
-    "test:transcript-digest": "/bin/bash tests/transcript-digest/run.sh"
+    "test:transcript-digest": "/bin/bash tests/transcript-digest/run.sh",
+    "test:doctor": "node tests/doctor-check/run.mjs",
+    "test:instruction-loading": "node tests/instruction-loading/run.mjs",
+    "check": "npm run format:md:check && npm run sync:codex:check && npm run check:shell && npm run test:state && npm run test:knowledge && npm run test:tidy && npm run test:transcript-digest && npm run test:doctor && npm run test:instruction-loading",
+    "hooks:install": "git config core.hooksPath .githooks"
   },
   "devDependencies": {
     "prettier": "3.8.3"
