@@ -1,177 +1,86 @@
 ---
 name: cda-checkpoint
-description: Rewrite current context, sync task/spec indexes, append meaningful history, and bulk-maintain eligible durable descriptive knowledge. Use only when the user asks for it, by command or in words.
+description: Save the state of the work so a later session can continue, also from the middle of an investigation. Checks open work against reality, writes lessons and facts to their owners, rewrites CONTEXT and commits. Use only when the user asks for it, by command or in words.
 ---
 
-Write a session checkpoint: a declarative snapshot of what is true now, not a log of what happened.
+Leave the project so that a session with none of this conversation can continue. Everything goes to the file that owns it; `CONTEXT.md` gets only what has no other home.
 
-## Rules
+The state belongs to the project, not to this session. Keep another session's unresolved work unless evidence or the user resolves it; that this conversation never mentioned it proves nothing. Read a shared file again just before writing it, and merge if it changed.
 
-1. `.claudart/CONTEXT.md` is overwritten, not appended. Remove anything that is no longer true.
-2. `.claudart/CONTEXT.md` has a hard ceiling of 150 lines, target under 100. Over the ceiling, ask the user to trim manually or run `/cda-tidy`. Each bullet is one short sentence. Evidence, run or job IDs, timestamps, test totals and quoted chat stay in the task, commit or JOURNAL; CONTEXT links to them.
-3. `.claudart/JOURNAL.md` is append-only: never edit or delete prior entries, and write each new entry as a single line. Never add it as auto-loaded context in `CLAUDE.md` or `.claude/rules/`. If such wiring already exists, remove it and warn the user.
-4. CONTEXT never absorbs a task body. `## In Progress` points to the focused task or spec by slug and path, so `/cda-start` sees task and non-task work in one place.
-5. Shared state belongs to the project, not this session. Preserve another session's unresolved work, blockers and next actions unless current evidence or the user resolves them. Absence from this conversation is not completion. Re-read CONTEXT and any index immediately before writing; if the file changed since inspection, reconcile the delta before replacing it. Serialize shared writes; this workflow is not a concurrent merge service.
+## 1. Collect
 
-## Procedure
+Read `.claudart/CONTEXT.md`, the tasks and specs this session touched, and `git log -10 --oneline`. If this session's context was compacted, first follow `.claude/references/transcript-recovery.md`: the conversation in view no longer holds what the user said and what was found before it.
 
-### Step 1 — Read prior state
+List, from the user's own messages and your work:
 
-- Read `.claudart/CONTEXT.md`; treat a missing file as empty.
-- Read the last ~30 lines of `.claudart/JOURNAL.md` to avoid duplicate entries.
-- Skim the recent conversation and `git log -10 --oneline` for what changed since the last checkpoint.
-- When this session's context has been compacted, the conversation in view is a summary that loses what the user said and what the session found out before it. Run `python3 .claude/scripts/transcript-digest.py <transcript>` on the transcript the compaction summary names, even when the session continued in a newer file, and read its whole output. It prints every compaction summary, leaving out the file and code listing and the summary's copy of the user's messages, then every input the user sent, whole, with its time, its channel and the number of tool calls that followed it, and a count per channel. Take what the session found out, decided and left open from every summary, not only the one in view. A summary points to a fact; confirm it in the task records, the repository or the transcript before relying on it.
-- When `python3` is missing or the script exits non-zero, extract the same with a bounded command of your own and keep each message whole. A transcript stores the user's inputs in four places: user records whose content is text; user records whose content also holds an image or document block; `attachment` records of type `queued_command` whose `origin.kind` is `human` or absent, sent while the agent was working; and answers to question prompts in a tool result's `toolUseResult.answers`. Compaction summaries are user records with `isCompactSummary`. When no transcript can be read, say so in the report.
+- everything left waiting on someone: commands handed to the user, decisions put to them and not answered, items a compaction summary calls pending or optional, and anything left running or lying outside the repository;
+- every correction, preference and approval the user stated;
+- what was found out, decided, tried without success or solved.
 
-### Step 2 — Triage every section
+## 2. Check the Work Against Reality
 
-For each item currently in `.claudart/CONTEXT.md`, decide one of using current evidence; retain unresolved work outside this session:
+For each task or spec this session touched, compare its Current State with the code, Git and who is really being waited for. Correct what is stale and add what is missing, including decisions and Memory Hints that so far exist only in the conversation. Do not change a status, a reviewer, an acceptance box or a ROADMAP tick here: those move when the work does. Close a task that is already `done` or `cancelled` as `.claude/rules/task-management.md` says; for a spec, the closing steps in `.claude/rules/spec-workflow.md`.
 
-| Status                                                                                                 | Action                                                                                                                                                                                                                                                 |
-| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Still true right now                                                                                   | Keep it (refresh wording if needed). Preserve any existing `<!-- since: YYYY-MM-DD -->` comment.                                                                                                                                                       |
-| Done / resolved / merged                                                                               | Drop it from CONTEXT. Candidate for JOURNAL if it was a real decision, completion, or pivot. Pure tactical noise (e.g., "tried X, didn't work") is dropped silently.                                                                                   |
-| Superseded by a newer state                                                                            | Drop the old, write the new                                                                                                                                                                                                                            |
-| A standing owner preference or approval about working with the owner, stated or confirmed by the owner | Record it in `.claudart/OWNER.md` under `.claude/rules/ai-behavior.md` if it is missing, then drop it from CONTEXT; an owner correction about work an existing rule owns is written to that rule the same way; a one-time approval stays with its work |
-| Any other durable convention for a code area, workflow, or other area a rule owns                      | Propose `.claude/rules/` via `/cda-learn`; keep it under Recent Decisions until a rule holds it or the user declines, then drop it from CONTEXT                                                                                                        |
-| A fact that may pass the knowledge capture gates                                                       | Flag for Step 6c; it may be local in scope but must be descriptive, durable beyond this work, current, and evidenced                                                                                                                                   |
-| Uncertain, conflicting, WIP, or proposed state                                                         | Keep it as a candidate in the owning task/spec/CONTEXT surface; do not promote it as canonical knowledge                                                                                                                                               |
+## 3. Write Lessons Down
 
-### Step 3 — Add new state from this session
+Write these yourself, without asking first, and report each one so the user can reject it:
 
-Add to `.claudart/CONTEXT.md` only what is true now:
+- **A correction or preference** goes where `ai-behavior.md` sends it: the rule that owns the area, or `.claudart/OWNER.md`. An approval for one occasion stays with its work.
+- **A way of working** becomes a rule only when the mistake really happened and the better way was verified. Sharpen the sentence that already covers it instead of adding one, state it once in plain words, and add nothing a capable model would do anyway. When a script, test or hook could catch the mistake, propose that instead. A new rule file needs `paths: [...]`, `description`, `when_to_use` and `tags: [...]` frontmatter, with narrow paths, and a route in `CLAUDE.md`.
+- **A fact, trap or solved problem** goes through step 4.
 
-- Work in progress, with `file:line` where useful. Tracked work gets the task or spec pointer from the Step 4 skeleton.
-- Each active change the user requested without a `/cda-task` gets a `(no task)` micro-handoff from the Step 4 skeleton, because CONTEXT is its only home. Keep it only while the work is live; when it ships or is abandoned, drop it in this checkpoint and journal it if it was a real decision or completion.
-- Decisions just made that are not yet codified in rules.
-- Durable subagent outcomes that still matter, such as a validated finding, an unresolved worker or reviewer blocker, or a changed ownership boundary. Never store subagent ids, nicknames, or thread state.
-- Open questions and blockers still unresolved.
-- The single most useful thing the next session should do first.
+If a remark may cover only the case at hand, ask in the report whether it should stand, and keep it in `CONTEXT.md` until the user answers.
 
-Then account for everything this session left waiting on someone: each pending item a compaction summary lists, in the one in view or an earlier one, including ones it calls optional; each command handed to the user to run; each decision put to the user and not yet answered; and anything left outside the repository, such as files on another host or a running process. Every one ends in CONTEXT, in the Current State of the task or the NOTES of the spec that owns it, in a JOURNAL line when it was resolved, or is dropped because the user said so. A task or spec pointer in CONTEXT carries an item only when that file states it.
+## 4. Give Every Fact a Verdict
 
-List each correction, standing preference and approval the user stated since the last checkpoint, from the user's own messages (the Step 1 extract after a compaction), and note where each is recorded. A standing one about working with the owner belongs in `.claudart/OWNER.md`, not CONTEXT; route it, and every other new item, as the Step 2 table routes existing ones.
+List the facts a later session will need that live only in this session's work, task records, spec notes marked `→ knowledge` or a compaction summary: how to reach a system, which branch deploys, where an environment moved, how something works, a failure and its cause, an option the user rejected. Make the list before deciding there is nothing. When it is not empty, read `.claude/rules/knowledge-management.md`, and its maintenance reference before writing, then judge each fact: written to its owner, kept as a candidate with the reason, or rejected with the reason. Run `bash .claude/scripts/knowledge-check.sh` after the last change.
 
-Task references, decisions, and blockers are one short sentence each. Append `<!-- since: YYYY-MM-DD -->` with today's date to every new bullet, and keep the original date on a kept bullet; `/cda-doctor` uses it to flag old decisions.
+## 5. Rewrite CONTEXT.md
 
-### Step 4 — Build the new .claudart/CONTEXT.md
-
-Use this skeleton and omit any section that has nothing to say:
+Overwrite it with what is true now, in at most 8 KB. One short sentence for each bullet; evidence, IDs, timestamps, test totals and quoted chat stay with their work. Leave out empty sections:
 
 ```markdown
-<!-- .claudart/CONTEXT.md — current state of work. Updated by /cda-checkpoint. Declarative, not a log. -->
+<!-- .claudart/CONTEXT.md — current state of work, rewritten by checkpoint. At most 8 KB. -->
+
+## Start Here
+
+<Where the next session begins: the exact next step. For work in the middle of an investigation also the working hypothesis, what was ruled out and why, and the user's limits in their own words. When a task or spec holds this, only point to it.>
 
 ## In Progress
 
-<!-- planned work → one-line pointer; TASK.md routes the task details -->
+- Task `<slug>` (.claudart/tasks/<workspace-id>/TASK.md)
+- <short label, for work without a task>: <intent>; files: <path:line>; next: <one step>
 
-- Working task `<slug>` (see .claudart/tasks/<task-id>/TASK.md) <!-- since: YYYY-MM-DD -->
-<!-- mission work → one-line pointer; the spec folder holds the depth -->
+## Waiting
 
-- Running spec `<slug>` (see .claudart/specs/YYYY-MM-DD-<slug>/SPEC.md) <!-- since: YYYY-MM-DD -->
-<!-- un-planned work → CONTEXT is the only handoff, so each live thread gets a micro-handoff -->
-- <short label> (no task) <!-- since: YYYY-MM-DD -->
-  - Intent: <the requested outcome in one sentence; quote only a short constraint whose exact wording matters>
-  - Files: path/to/file.ext:LINE — why it matters
-  - Next: <one concrete step>
+- <who or what, for which item>
 
-## Open Questions / Blockers
+## Recent Decisions
 
-- [Unresolved things blocking progress] <!-- since: YYYY-MM-DD -->
-
-## Recent Decisions (not yet promoted to rules)
-
-- [Decision and its reason in one sentence; behavior → .claude/rules/ via /cda-learn; eligible descriptive fact → its owner under the knowledge rule] <!-- since: YYYY-MM-DD -->
-
-## Next Session Should Start By
-
-- [One concrete action, e.g., "run pytest tests/auth/", "ask user about caching strategy"] <!-- since: YYYY-MM-DD -->
+- <decision and reason that no rule, task or document holds yet>
 ```
 
-A micro-handoff lists at most three files. Count lines; if the draft exceeds 150, stop and report to the user without writing the file.
+- A task or spec pointer carries an item only when that file states it. Every waiting item from step 1 ends here, in its task or spec, or is dropped because it was resolved or the user said so.
+- State outside the repository, such as a deployment or data, carries the date it was seen.
+- If the draft is over the limit, move detail to the task, spec, knowledge or document that owns it. Do not drop unresolved work to fit.
+- Something to pick up at a later date goes to `.claudart/LATER.md`, one line each: `- YYYY-MM-DD | <what> | <task, spec or link>`. Session start shows a line once its date has come. Remove a line when it is taken up.
 
-### Step 5 — Append to .claudart/JOURNAL.md
+## 6. Journal and Friction
 
-For every item dropped in Step 2 because it was done, decided, or pivoted, append one line. Work that started and finished since the last checkpoint never was a CONTEXT item: find it in the Decision Log and Surprises entries this session's tasks gained since then, and journal each real completion, decision or pivot the same way:
+`.claudart/JOURNAL.md` is append-only, one short line for each entry: `YYYY-MM-DD | decision|friction | <summary>`. Record a decision made outside any task or spec. Tasks, specs and Git keep the rest.
 
-```
-YYYY-MM-DD | <type> | <one short summary, optional commit ref>
-```
+Look back for work that cost far more than what it served: a procedure or access path an earlier session also had to work out, a chain of manual steps the user drove message by message, or a long job they had to ask about. Append at most two `friction` lines with the work and its cost, and search earlier `friction` lines for the same work. When it recurred or was clearly costly, propose the smallest change that would remove it. Build nothing: the user decides.
 
-Use exactly one type:
+## 7. Finish
 
-- `decision` — an architectural or non-obvious choice was settled
-- `completed` — a chunk of work finished (link commit if available)
-- `pivot` — direction changed; old approach abandoned
-- `blocker-resolved` — external blocker cleared
-- `cancelled` — a task was abandoned (used by the Step 6b archive flow; Outcomes in the task file explain why)
-- `friction` — work stayed achievable but cost far more than the change it served (written by Step 5b)
+Run `bash .claude/scripts/state.sh index`; it rebuilds both indexes and prints what is stale or inconsistent. Commit what this session and this checkpoint own under `.claude/rules/git-workflow.md`, leaving out spec work when its `commits:` is `user`.
 
-Example: `2026-04-28 | decision | Use JWT with refresh tokens in httpOnly cookie (not localStorage)`
+Then report in plain words, without file inventories:
 
-If `.claudart/JOURNAL.md` does not exist, create it with the canonical header before appending. If there is nothing meaningful to journal, skip this step; never write empty entries.
-
-### Step 5b — Surface workflow friction
-
-Look back over this session for work that cost far more than the change it served: a procedure, access path or lookup that an earlier session also had to work out, a chain of manual steps the user drove one message at a time, or a long job the user had to ask about. Append at most two `friction` lines, each naming the work and its cost in tool calls, minutes or user messages. After a compaction, take the cost from the Step 1 extract, not from memory. Search the journal's earlier `friction` lines for the same work with one bounded search. When it recurred, or one occurrence was clearly costly, propose in the report the smallest project change that would remove it: a script or command, a project skill, or a project rule. Build nothing here; the user decides whether the proposal becomes a task. Skip this step when nothing qualifies.
-
-### Step 6 — Overwrite .claudart/CONTEXT.md
-
-Write the new `.claudart/CONTEXT.md` from Step 4.
-
-### Step 6b — Sync .claudart/tasks/index.md
-
-This step is independent of CONTEXT.md. Skip it if `.claudart/tasks/` does not exist.
-
-1. List `.claudart/tasks/*/TASK.md` from valid top-level workspace ids only, excluding `done/` itself and symlinked workspaces or `TASK.md` files. Read only frontmatter (`status`, `slug`, `created`, `updated`, `reviewer`). Never recursively enumerate task bodies or parse attachments as tasks.
-2. List `.claudart/tasks/done/*/TASK.md` at that exact depth. Read the same metadata. Flag an archived nonterminal task or a validly named workspace missing `TASK.md`; do not move, repair, or infer status automatically.
-3. Archive each top-level task whose status is `done` or `cancelled` with the Shared archive flow in `.claude/rules/task-management.md`, under these conditions:
-   - Require a valid `reviewer: user | agent` before archiving; report incomplete metadata without inventing acceptance ownership.
-   - Confirm `Outcomes & Retrospective` is filled in `TASK.md`. If empty, report it; do not invent the outcome.
-   - The flow's knowledge step lists its candidates from `TASK.md` only and hands them to Step 6c, which judges them with the rest. Do not bulk-read supporting files or promote task/WIP/proposal state.
-   - Append the flow's JOURNAL line only if the recent journal tail does not already contain it, with type `cancelled` for a cancellation.
-   - Never archive `awaiting-review` tasks; that state requires `reviewer: user`. Report inconsistent reviewer/status metadata without requesting a completion signal. Checkpoint never changes task status, reviewer, or acceptance boxes.
-4. Rewrite `.claudart/tasks/index.md` per the `index.md` Format in `.claude/rules/task-management.md`, including its 100-line ceiling and trim ladder. Report any still-unarchived terminal workspace rather than linking it to a nonexistent archive. Missing `artifacts/` is normal; checkpoint never creates supporting files.
-5. Flag stalled tasks using the Staleness Thresholds in `.claude/rules/task-management.md`; surface the needed user decision rather than cancelling or reopening work automatically.
-
-### Step 6b2 — Sync .claudart/specs/INDEX.md
-
-Skip this step if `.claudart/specs/` does not exist.
-
-1. Ensure `.claudart/specs/done/` exists.
-2. List `.claudart/specs/*/SPEC.md` from top-level dated folders only (exclude `INDEX.md` and the `done/` subfolder). For each, read frontmatter only (`slug`, `status`, `created`, `updated`).
-3. Scan `NOTES.md` of each Active spec, and of each terminal spec before archiving it, for `→ graduate:` flags: route `knowledge/` flags into Step 6c and surface `/cda-learn` flags as proposals. Clear only a claim that was successfully promoted or deliberately reclassified; keep unresolved candidates flagged in NOTES.
-4. For each top-level spec whose `status` is `done` or `cancelled`:
-   - Move the entire folder to `.claudart/specs/done/<folder-id>/`, preserving the dated folder name. Repair knowledge `sources` that point into the moved folder as the closure in `.claude/rules/spec-workflow.md` defines.
-   - Append the completion or cancellation line to `.claudart/JOURNAL.md` only if the recent journal tail does not already contain it.
-   - Never archive `awaiting-final-review` specs; they wait for the user's final confirmation and stay in the Active list.
-5. List `.claudart/specs/done/*/SPEC.md` frontmatter. Flag any archived spec that is not `done` or `cancelled`; do not move it automatically.
-6. Rewrite `INDEX.md` per the format in `.claude/rules/spec-workflow.md`.
-7. Flag stalled specs per the Staleness Thresholds in `.claude/rules/task-management.md`, mapped as `running` ↔ `in-progress`, `poc-review`/`awaiting-final-review` ↔ `awaiting-review`, `drafting` ↔ `planning`. Measure execution activity from the latest ROADMAP/LEDGER activity under the spec rule, not the SPEC contract date. Report missing activity evidence without inventing an update.
-8. Never tick ROADMAP boxes, write LEDGER entries, or change a spec `status`; those transitions belong to `/cda-spec`, `/cda-spec-run`, and the user.
-
-### Step 6c — Route durable facts to their owners
-
-List the candidates from this session, task closeout and spec NOTES, including any that a compaction summary names, in the one in view or an earlier one. Candidates include facts a later session will need that so far live only in this session's task records, such as how to reach a system, which branch deploys, where an environment moved, how something works that an investigation had to establish, a failure already seen and its cause, or an option the user rejected. After a compaction, also go through the errors and problem-solving sections of every compaction summary: an item a task record, spec or document already holds needs nothing more, and each other item is a candidate with a verdict like any other. Skip this step only when the list is empty. Otherwise read `.claude/rules/knowledge-management.md` before judging any candidate against its capture gates, and give each one a verdict for the report: written to its owner, kept as a candidate with the reason, or rejected with the gate it failed. Checkpoint is bulk maintenance, not the only knowledge write gate; mid-session promotion under that rule remains valid.
-
-For each eligible claim, patch the owner under `.claude/references/knowledge-maintenance.md` and update its reachable route in the same change. Checkpoint does not take over project-document maintenance or require a docs audit. Never write secrets. Run `bash .claude/scripts/knowledge-check.sh` after the final knowledge mutation; if it fails, report the exact findings and do not claim the update healthy. These writes are autonomous; the Git diff is the review surface.
-
-### Step 6d — Persist through the shared Git workflow
-
-A checkpoint is durable in Git only when its in-scope delta is committed. For Git persistence, read `.claude/rules/git-workflow.md`; that shared contract owns higher-scope/runtime, repository, user, staging, identity, and remote/history rules.
-
-The checkpoint-owned delta is verified in-scope session work that is still uncommitted plus the CONTEXT, JOURNAL, index, archive, owner-profile and knowledge maintenance this checkpoint produced. When the shared Git workflow authorizes a local commit, stage only the owned paths or hunks and commit that delta with the repository's message convention; do nothing when it is already persisted. A spec with `commits: user` stays no-auto-commit for its spec-owned changes; checkpoint does not bypass that choice. If policy blocks the commit, staging cannot be isolated safely, or the commit fails, leave the worktree intact and report `CHECKPOINT NOT PERSISTED IN GIT: commit required` plus the reason. Never describe an uncommitted checkpoint as durable.
-
-### Step 7 — Report
-
-Output a 7-line summary:
-
-1. Lines in new .claudart/CONTEXT.md
-2. Items kept / dropped / added (counts); open items from this session: carried=<n>, resolved=<n>, dropped by the user=<n>
-3. JOURNAL entries appended (or "none")
-4. Tasks synced: active=<n>, archived this run=<n>, stalled=<n>; specs synced: active=<n>, archived this run=<n>, stalled=<n>
-5. Knowledge entries written/updated this run (list slugs, or "none") and the verdict on every other candidate; each owner correction or preference found and where it is recorded (or "none"); plus anything proposed for `/cda-learn` (recurring behavior → rules) and still waiting on the user
-6. Friction: the Step 5b proposal and the cost behind it, or "none"
-7. Git persistence: the new commit SHA and summary when committed, otherwise `CHECKPOINT NOT PERSISTED IN GIT: commit required` plus the reason. Do not diagnose unrelated uncommitted work in this summary.
-
-After a compaction, add one line on what this checkpoint could see: how many times the session compacted, which compaction summaries it read, and the user's inputs it read per channel, taken from the counts the script printed. When the script could not run, say so and how the inputs were read instead. With no readable transcript, say that corrections and earlier findings may be missing.
+- where the next session starts and what waits on the user;
+- each lesson written and where, and any remark you need them to confirm;
+- the facts written, kept as candidates or rejected, with the reason;
+- the friction proposal, if any, and stale work that needs their decision;
+- one line suggesting `/cda-tidy` when `docs/product.md` still holds finished work or has grown past about 8 KB;
+- the commit, or `CHECKPOINT NOT PERSISTED IN GIT` and why;
+- after a compaction, how many summaries and user messages were read, from the counts the recovery gave, whether they were extracted by hand, or that none could be read and earlier corrections may be missing.

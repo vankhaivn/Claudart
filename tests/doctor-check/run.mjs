@@ -64,6 +64,7 @@ function fixture(name, layer = "codex", layout = "installed") {
     "#!/bin/bash\nexit 97\n",
     0o755,
   );
+  write(join(base, "scripts/state.sh"), "#!/bin/bash\nexit 97\n", 0o755);
   if (layer === "codex") {
     const rule =
       '---\npaths: ["src/**"]\ndescription: test rule\nwhen_to_use: test\ntags: [test]\n---\n# Rule\n';
@@ -81,15 +82,11 @@ function fixture(name, layer = "codex", layout = "installed") {
       join(dir, ".codex/config.toml"),
       "[agents]\nmax_concurrent_threads_per_session = 2\n",
     );
-    mkdirSync(join(dir, ".codex/agents"), { recursive: true });
     for (const name of [
       "cda-start",
       "cda-checkpoint",
-      "cda-learn",
-      "cda-doctor",
       "cda-tidy",
       "cda-task",
-      "cda-handoff",
       "cda-spec",
       "cda-spec-run",
       "cda-upgrade",
@@ -114,11 +111,8 @@ function fixture(name, layer = "codex", layout = "installed") {
       write(join(dir, `.claude/rules/${name}.md`), rule);
     for (const name of [
       "cda-start",
-      "cda-learn",
-      "cda-doctor",
       "cda-checkpoint",
       "cda-task",
-      "cda-handoff",
       "cda-spec",
       "cda-spec-run",
       "cda-tidy",
@@ -129,7 +123,6 @@ function fixture(name, layer = "codex", layout = "installed") {
         join(dir, `.claude/skills/${name}/SKILL.md`),
         `---\nname: ${name}\ndescription: test skill\n---\n# Skill\n`,
       );
-    mkdirSync(join(dir, ".claude/agents"), { recursive: true });
   }
   return dir;
 }
@@ -391,24 +384,16 @@ try {
     assertCode(result, "D325");
   });
 
-  check(
-    "oversized OWNER, CONTEXT and HANDOFF report their distinct limits",
-    () => {
-      const dir = fixture("size-limits");
-      write(join(dir, ".claudart/OWNER.md"), `${"owner\n".repeat(61)}`);
-      write(join(dir, ".claudart/CONTEXT.md"), `${"context\n".repeat(151)}`);
-      write(
-        join(dir, ".claudart/HANDOFF.md"),
-        `---\ncreated: 2026-09-01\n---\n${"handoff\n".repeat(151)}`,
-      );
-      const result = run(dir, "codex", ["--today", "2026-09-12"]);
-      assert.equal(result.status, 1, result.out);
-      assertCode(result, "D111");
-      assertCode(result, "D112");
-      assertCode(result, "D113");
-      assertCode(result, "D116");
-    },
-  );
+  check("CONTEXT warns above 8 KB", () => {
+    const dir = fixture("context-limit");
+    const context = join(dir, ".claudart/CONTEXT.md");
+    write(context, "context\n".repeat(1024));
+    assertNoCode(run(dir, "codex"), "D111");
+    write(context, `${"context\n".repeat(1024)}x`);
+    const result = run(dir, "codex");
+    assert.equal(result.status, 0, result.out);
+    assert.match(result.out, /^WARNING\|D111\|\.claudart\/CONTEXT\.md:1\|/m);
+  });
 
   check("long CONTEXT and OWNER entries warn at their first long line", () => {
     const dir = fixture("long-entries");

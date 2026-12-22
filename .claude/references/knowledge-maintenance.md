@@ -1,46 +1,29 @@
 # Knowledge Maintenance
 
-Read this reference only when a task creates, updates, routes, normalizes, audits, or refactors `.claudart/knowledge/`. Apply the four-part classification and retrieval bounds in `.claude/rules/knowledge-management.md` first. This reference does not grant authority beyond the current task.
+Read this before creating, changing, routing or restructuring anything in `.claudart/knowledge/`. `.claude/rules/knowledge-management.md` decides what qualifies.
 
-## Capture Authority And Destination
+## When to Write
 
-An eligible fact may be promoted immediately only when at least one trigger applies:
+Write to knowledge when the user asks, when existing knowledge proved wrong or its source changed, or at a boundary that calls for it: closing a task or spec, checkpoint, or tidy. Otherwise note the fact in the task or spec that found it, where the next boundary picks it up.
 
-- the user asks for a knowledge update in natural language;
-- a verified correction must land to avoid continued reliance on known-wrong canonical knowledge;
-- confirmed source drift requires an owner trust or content update;
-- a lifecycle workflow reaches its defined promotion boundary.
+## How to Write
 
-Otherwise preserve the observation as a candidate in its owning work artifact. `/cda-checkpoint` performs bulk maintenance and promotion, but it is not the only write gate.
+1. Find the owner of each fact. When a source, schema or project document states it, update that owner within the authorized work and keep only a route. Otherwise extend the existing topic before creating one.
+2. Do not grow a topic past 10 KiB. A new claim then goes to a new focused topic, or stays a candidate in its work record with the owner reported as needing a split. Correcting or removing a claim is always allowed; splitting or compacting a topic is a reviewed change.
+3. Change a topic and its route in the same edit, and keep existing hooks, grouping, order and external routes. Never delete, retire or supersede a topic on your own judgment when its status is unclear.
+4. Reduce a topic to routes one fact at a time: a fact another current source states becomes a route, and a fact no source states stays. Checking a topic against its sources does not make the facts they omit removable.
+5. Never write secrets.
+6. Run `bash .claude/scripts/knowledge-check.sh` after the last change, and fix what this change caused before calling the update done. `K133` on a source edited in the same change clears with its commit. If the checker is missing, stop and report it.
 
-Never auto-write after every exploration. Never copy a transcript, chronology, or entire canonical document into knowledge. Reference the source and preserve only the compact fact needed for future routing. If uncertainty or conflict invalidates an existing owner, set it to `review-needed`, preserve the evidence, and explain the uncertainty in `status_note`.
+## Status and Observations
 
-## Mutation Contract
+- `review-needed` means a named claim is unverified, conflicting or known to have drifted; `status_note` names it. It does not replace reducing a fact to a route.
+- A topic may end with one `## Point-in-time observations` section for runtime or environment state the repository cannot confirm. Each entry starts with its date and states one fact, and a newer observation replaces the older. `status` and `last_verified` describe the rest of the topic, so an observation is never a reason for `review-needed`.
+- `updated` changes when content changes. `last_verified` changes only after checking the evidence. Repairing a path changes neither.
 
-1. Confirm `.claude/scripts/knowledge-check.sh` exists before writing. A missing checker is a High-severity installation problem and blocks the mutation.
-2. Find the canonical owner for each fact. If a source, schema, generated reference, or project document owns it, update that owner within the authorized work and keep knowledge to a pointer or minimal unique context. Otherwise patch an existing focused knowledge topic before creating another.
-3. Do not grow a topic past the 10 KiB detail budget. When the owner is at or over that budget, a new claim goes to a new focused topic if it has its own durable ownership boundary; otherwise keep it as a candidate in its work artifact and report the owner as needing a reviewed split. Correcting or removing an existing claim is always allowed. Splitting or compacting existing content is a reviewed change, never automatic.
-4. Verify the claim and record scope/source information without inventing metadata.
-5. Change the topic and its reachable route atomically in the same diff. Preserve curated hooks, grouping, order, and external routes.
-6. Do not auto-delete topics. Do not auto-promote, retire, or supersede an ambiguous unindexed file.
-7. After any knowledge mutation, run:
+## Topic Format
 
-   ```bash
-   bash .claude/scripts/knowledge-check.sh
-   ```
-
-Fix in-scope mechanical failures before reporting success. For an audit or refactor, use the checker as the mechanical baseline and preserve its schema and severity output rather than recreating its parser.
-
-## Status Scope And Point-In-Time Observations
-
-- A topic may end with one `## Point-in-time observations` section. It holds observations of runtime or environment state that repository evidence cannot confirm. Each entry starts with its observation date (`YYYY-MM-DD`) and states one fact. A newer observation replaces the older one; the section is not a log, and it counts toward the detail budget.
-- `status` and `last_verified` describe the rest of the topic. An observation that cannot be confirmed is never a reason for `review-needed`.
-- `review-needed` means a claim outside that section is unverified, conflicting, or known to have drifted. `status_note` names that claim.
-- Reduce a topic to routes one fact at a time, in the same mutation: a fact that another current source states becomes a route to it, and a fact that no source states stays in the topic, which remains its owner. Verifying a topic against its sources does not make the facts they omit removable. `review-needed` is not a substitute for that reduction.
-
-## Canonical Topic Frontmatter
-
-Every topic uses the restricted grammar below. Required fields are `name`, `description`, `type`, `status`, and `updated`.
+The checker enforces this grammar:
 
 ```yaml
 ---
@@ -69,61 +52,23 @@ sensitivity: internal
 ---
 ```
 
-- `name` is a kebab-case slug matching the filename.
-- `description`, `verify`, and `status_note` are one-line double-quoted text.
-- `type` is `domain`, `architecture`, `integration`, `glossary`, `reference`, or `agent-context`.
-- `status` is `active`, `review-needed`, `superseded`, or `retired`.
-- `updated` changes only when topic content changes. `last_verified` changes only after checking evidence.
-- An active topic additionally requires `last_verified` and at least one of `sources` or `verify`.
-- `sources` names only the files that own or prove the topic's claims: the contract, schema, configuration, or owner document whose change could invalidate a claim. It is not a record of files read. More than 10 sources means the topic covers too much or restates a document another source owns; narrow the topic or reduce it to a route.
-- Every non-active topic requires a one-line double-quoted `status_note` explaining the review need or lifecycle state.
-- Optional fields are `aliases`, `triggers`, `scope`, `last_verified`, `sources`, `related`, `supersedes`, `verify`, `status_note`, and `sensitivity`.
-- Every list uses block form with two-space-indented, double-quoted items. Flow lists are forbidden.
-- `scope` items are typed `<selector>:<value>` strings; common selectors are `path`, `component`, `platform`, `environment`, `version`, and `symbol`.
-- `related` items are typed `knowledge:<slug>`, `rule:<slug>` (Claude rules), or `guideline:<slug>` (Codex guidelines). Targets must exist in the project, regardless of the calling runtime. `supersedes` items are typed `knowledge:<slug>`.
-- `sensitivity` is `public`, `internal`, or `restricted`.
-- Folded or multiline scalars, single quotes, inline comments, YAML anchors/tags, and unrecognized fields are forbidden.
+- Required: `name` (kebab-case, matching the filename), `description`, `type`, `status`, `updated`. An active topic also needs `last_verified` and at least one of `sources` or `verify`; any other status needs a `status_note`.
+- `type` is `domain`, `architecture`, `integration`, `glossary`, `reference` or `agent-context`. `status` is `active`, `review-needed`, `superseded` or `retired`. `sensitivity` is `public`, `internal` or `restricted`.
+- `description`, `verify` and `status_note` are double-quoted on one line. Lists use block form with double-quoted items. Other YAML forms and unknown fields are rejected.
+- `sources` names only files that own or prove a claim, not files that were read. More than 10 means the topic is too broad or restates a document another source owns.
+- `scope` items are `<selector>:<value>`, with selectors such as `path`, `component`, `platform`, `environment`, `version` and `symbol`. `related` items are `knowledge:<slug>`, `rule:<slug>` (Claude) or `guideline:<slug>` (Codex) and must exist; `supersedes` items are `knowledge:<slug>`.
+- A topic over 4 KiB has at least two `##` sections, so a lookup can read one of them.
 
-## Canonical Domain Map Frontmatter
+A map, `_maps/<domain>.md`, uses the same grammar with `type: map`, a status of `active` or `review-needed`, and no `related` or `supersedes`.
 
-Every `_maps/<domain>.md` uses the same restricted scalar/list grammar and starts with:
+## Routes
 
-```yaml
----
-name: example-service
-description: "Routes knowledge for an explicitly synthetic example service."
-type: map
-status: active
-updated: 2026-07-29
-triggers:
-  - "example service"
-scope:
-  - "component:example-service"
-last_verified: 2026-07-29
-verify: "Recheck when the synthetic example service routing changes."
-sensitivity: internal
----
-```
-
-Map fields follow the topic rules above, except:
-
-- `name` matches the map filename.
-- `type` is exactly `map`, and `status` is only `active` or `review-needed`.
-- A map routes topics only, so `related` and `supersedes` are forbidden.
-
-## Router Grammar And Lifecycle
-
-Every knowledge route is exactly one compact line with no date:
+Every route is one line without a date:
 
 ```markdown
 - [Title](relative.md) — <compact hook> · <type|map> · <status>
 ```
 
-- A small store may route root → topic directly.
-- Domain maps live at `_maps/<domain>.md`; the root routes to them with type `map`, and each map routes only to topics. Maps never link to other maps.
-- Every active topic must be reachable from the root exactly once through a direct route or one domain map.
-- A `review-needed` topic may remain unindexed while ownership is ambiguous. If routed for visibility, route it at most once and never present it as active authority.
-- Create domain maps when active topics exceed 24 or the root exceeds 1,200 visible words. Preserve deliberate direct and external routes while reorganizing.
-- A topic over 10 KiB is a reviewed-split candidate, not an automatic rewrite. Keep using outline/section-first retrieval until a reviewed split preserves ownership and links.
-- A topic over 4 KiB has at least two `##` sections, so retrieval can read one section instead of the whole body.
-- Hooks route; they do not summarize the whole topic or expose restricted details.
+- A small store routes from the root to topics. Add maps when it passes 24 active topics or the root passes 1,200 words; maps list topics only, never other maps.
+- Every active topic is reachable from the root exactly once. A `review-needed` topic may stay unrouted while its ownership is unclear.
+- A hook says when to open the topic. It does not summarize it or expose restricted details.

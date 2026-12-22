@@ -17,7 +17,7 @@ The user asked for this because prose was too long to follow, or a summary dropp
 
 ## Where to show it
 
-- **The host can draw inline:** draw it in the conversation, and write the answer and notes as ordinary text around the visual.
+- **The host can draw inline** (for example the Claude desktop app): draw it in the conversation, and write the answer and notes as ordinary text around the visual.
 - **Otherwise:** write a Markdown page, with the answer and the notes on it, and render it with `bash .agents/skills/cda-whiteboard/scripts/render.sh <page>.md`. The page supports Mermaid blocks and `bars` blocks. Put it in the active task's `artifacts/` when a task covers the subject, otherwise in the system temp directory; never among the project's source files or on a public host. Open it in a browser pane when there is one, otherwise give the path.
 
 ## Look before you send

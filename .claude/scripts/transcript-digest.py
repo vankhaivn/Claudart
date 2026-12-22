@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print what a Claude Code session transcript holds for a checkpoint or handoff after a compaction.
+"""Print what a Claude Code session transcript holds for a checkpoint after a compaction.
 
 Usage: python3 .claude/scripts/transcript-digest.py <transcript.jsonl>
 

@@ -2,8 +2,6 @@
 
 First off, thank you for considering contributing to **CLAUDART**! It's people like you that make CLAUDART a powerful, universal "brain" template for everyone.
 
-By participating in this project, you agree to abide by our code of conduct.
-
 > **Repository-only workflow.** The Git/GitHub conventions in this file govern contributions to the `vankhaivn/Claudart` source repository only. They are not part of the CLAUDART runtime/template installed into downstream projects. Downstream repositories own their own issue, branch, commit, PR, and merge workflow.
 
 ## How Can I Contribute?
@@ -30,11 +28,11 @@ Search existing Issues and pull requests first. For a new enhancement, open an I
 - acceptance criteria;
 - important non-goals or compatibility constraints.
 
-### 3. Contributing Code & Agents
+### 3. Contributing Code
 
-We welcome new AI commands and highly specialized agents. If you add a durable Claude-side rule, command, or agent, maintain the Codex-native equivalent too when the concept applies to both tools.
+Propose a rule, workflow or check only for a mistake that really happened or a contract the agent cannot find out for itself. Leave out what a capable model does anyway: every line of an installed rule costs attention in every project. When a script can hold the contract, write the script instead of a longer rule.
 
-Use the repository Git and GitHub workflow below for CLAUDART source changes. Add or modify files within the relevant AI layer: `.claude/` for Claude Code, `.codex/` plus `.agents/skills/` for Codex. Project state lives in `.claudart/`, shared by both adapters. Distribute only empty OWNER/CONTEXT/JOURNAL and knowledge/task/spec seeds; never commit live maintainer work into the installable state payload.
+Use the repository Git and GitHub workflow below for CLAUDART source changes. Write a shared contract once, on the Claude side, and run `npm run sync:codex` to derive the Codex files. Project state lives in `.claudart/`, shared by both adapters. Distribute only empty OWNER/CONTEXT/JOURNAL and knowledge/task/spec seeds; never commit live maintainer work into the installable state payload.
 
 If you've changed APIs, commands, or the knowledge contract, update both English and Vietnamese documentation where a mirrored page exists.
 
@@ -172,18 +170,13 @@ Do not move this repository Git workflow into `.claude/rules/`, `.codex/guidelin
 
 If you're contributing new logic, please adhere to our directory structure:
 
-- `.claude/skills/`: CLAUDART workflows as skill folders (`/cda-learn`, `/cda-checkpoint`, etc.), each with a `SKILL.md` that details the steps the AI takes and any bundled scripts or references beside it. The Codex copy lives in `.agents/skills/`; bundled scripts stay byte-identical.
-- `.claude/agents/`: Highly specialized role-based instruction sets (`clean-code-reviewer.md`, `security-auditor.md`, etc.). Make sure agent prompts are self-contained and heavily instruct the AI on its specific persona and constraints.
-- `.claudart/knowledge/`: Durable, **descriptive** project reference — domain, architecture, glossary, and pointers to canonical docs in other folders. Distinct from rules/guidelines (prescriptive). Only the root `INDEX.md` is surfaced by `start`; optional `_maps/`, topic outlines, and the smallest useful sections are loaded on demand.
-- `.claude/rules/knowledge-management.md` and `.codex/guidelines/knowledge-management.md`: the mirrored semantic contract for capture, lifecycle, bounded retrieval, and project-fact classification. Keep their intent in parity.
-- `.claude/scripts/knowledge-check.sh` and `.codex/scripts/knowledge-check.sh`: byte-identical copies of the dependency-free, read-only mechanical checker. Change and test them as one unit.
-- `.claude/scripts/doctor-check.sh` and `.codex/scripts/doctor-check.sh`, with adjacent `doctor-check.awk`: mirrored mechanical doctor helpers. Keep each pair byte-identical, preserve the single knowledge-check invocation, and test both runtime installations with anonymous offline fixtures.
-- `.codex/` and `.agents/skills/`: Codex-native source templates. They should preserve the same intent and quality as the Claude side, not act as lossy generated artifacts.
-- `modules/project-docs/`: optional Project Docs source, with `.claude/` and `.agents/` payloads overlaid at the downstream root only when selected. Keep packaging documentation outside the runtime payload and verify core-only and module-enabled installations.
-- `.codex/guidelines/agent-delegation.md`: Codex subagent delegation protocol. If you add or change Codex agents, keep this protocol accurate about authorization, ownership boundaries, and parent review responsibilities.
-- `.codex/AGENTS.md`: the **installable Codex root-loader source template**. The installer copies it to `AGENTS.md` at a downstream project root; it is distinct from this repository's root `AGENTS.md`.
-- `.claude/CLAUDE.md`: the installable Claude root-loader source template. The installer copies it to downstream root `CLAUDE.md`; it remains distinct from this source repository's maintainer-only root `CLAUDE.md`.
-- `INTEGRATE.md`: the AI-native install/upgrade protocol an agent follows to merge CLAUDART into an existing project (the alternative to `install.sh` for non-empty setups). Its "What CLAUDART contains" manifest is orientation only — the agent clones the repo as source of truth — but keep it roughly in sync when you add or remove a top-level piece.
+- `.claude/`: the Claude Code layer and the source of every shared contract. `skills/` holds one folder per workflow, `rules/` what the agent follows, `references/` what a workflow reads only when it needs it, and `scripts/` dependency-free helpers.
+- `.codex/` and `.agents/skills/`: the Codex layer. `tools/sync-codex.mjs` derives it from the Claude layer by changing paths and invocation syntax; scripts stay byte-identical. Never edit a derived file by hand. The tool lists the few pairs that are written by hand on both sides because the runtimes really differ: the loaders, the delegation rule and transcript recovery. Those pairs keep the same `##` headings and the same intent.
+- `.claude/CLAUDE.md` and `.codex/AGENTS.md`: the installable root loaders. The installer copies them to `CLAUDE.md` and `AGENTS.md` at a project root; they are distinct from this repository's own root files.
+- `.claudart/`: the empty state seeds. The two index seeds are the output of `state.sh index` on an empty state.
+- `INTEGRATE.md`: the protocol an agent follows to merge or upgrade CLAUDART in an existing project. Keep its overview of the contents in step with the payload.
+
+Tests exercise scripts, the installer and the structure of the payload. Do not pin the wording of a rule in a test.
 
 Knowledge-check fixtures must be anonymous and synthetic: do not copy proprietary repository names, absolute home paths, source bodies, credentials, or other downstream project data into this repository.
 
