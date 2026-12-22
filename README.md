@@ -10,12 +10,12 @@ It works with Claude Code, Codex, or both. Both tools share one state folder, `.
 
 ## What you get
 
-- **Session start:** `/cda-start` gives the agent the current state, open work, and recent Git history.
+- **Session start:** `/cda-start` shows open work, what waits on you, and recent Git history.
 - **Plans that survive:** a task keeps its plan and decisions in one `TASK.md`, so work can resume tomorrow.
 - **Specs for big work:** approve a multi-phase mission once, then let the agent run it to final review.
 - **Project knowledge:** durable facts about the project, kept apart from rules and from temporary work.
 - **Owner profile:** how you like to work, recorded when you correct the agent.
-- **Health checks:** a read-only checker for the memory structure.
+- **Self-saving lessons:** `/cda-checkpoint` writes down what a session learned and where the next one begins.
 
 ## Install
 
@@ -27,12 +27,11 @@ curl -fsSL https://raw.githubusercontent.com/vankhaivn/Claudart/main/install.sh 
 
 Add a flag after `bash -s --` to choose what to install:
 
-| Flag             | Installs                                                       |
-| ---------------- | -------------------------------------------------------------- |
-| `--claude`       | Claude Code layer (default)                                    |
-| `--codex`        | Codex layer                                                    |
-| `--both`         | Both layers                                                    |
-| `--project-docs` | Optional [Project Docs](modules/project-docs/README.md) module |
+| Flag       | Installs                    |
+| ---------- | --------------------------- |
+| `--claude` | Claude Code layer (default) |
+| `--codex`  | Codex layer                 |
+| `--both`   | Both layers                 |
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/vankhaivn/Claudart/main/install.sh | bash -s -- --both
@@ -57,10 +56,7 @@ All CLAUDART workflows use the same `cda-` name on both hosts: type `/cda-task` 
 | Define a large, multi-session job  | `/cda-spec <mission>`  | `$cda-spec <mission>`  |
 | Run an approved spec               | `/cda-spec-run <slug>` | `$cda-spec-run <slug>` |
 | Save state at a stopping point     | `/cda-checkpoint`      | `$cda-checkpoint`      |
-| Pause a hard investigation mid-way | `/cda-handoff`         | `$cda-handoff`         |
-| Turn a repeated lesson into a rule | `/cda-learn`           | `$cda-learn`           |
 | Explain something as a visual      | `/cda-whiteboard`      | `$cda-whiteboard`      |
-| Check the installation             | `/cda-doctor`          | `$cda-doctor`          |
 | Clean up docs, knowledge and state | `/cda-tidy`            | `$cda-tidy`            |
 | Update CLAUDART from upstream      | `/cda-upgrade`         | `$cda-upgrade`         |
 
@@ -68,15 +64,15 @@ Small, clear edits need no command at all; just ask. See the [workflow guide](do
 
 ## Where things live
 
-| File or folder         | Holds                                   |
-| ---------------------- | --------------------------------------- |
-| `.claudart/CONTEXT.md` | What is true right now                  |
-| `.claudart/OWNER.md`   | How you want the agent to work with you |
-| `.claudart/knowledge/` | Durable facts about the project         |
-| `.claudart/tasks/`     | Task plans                              |
-| `.claudart/specs/`     | Large-work specifications               |
-| `.claudart/VERSION`    | Upstream commit each layer came from    |
-| `.claude/`, `.codex/`  | Agent rules, skills, and scripts        |
+| File or folder                    | Holds                                   |
+| --------------------------------- | --------------------------------------- |
+| `.claudart/CONTEXT.md`            | What is true right now                  |
+| `.claudart/OWNER.md`              | How you want the agent to work with you |
+| `.claudart/knowledge/`            | Durable facts about the project         |
+| `.claudart/tasks/`                | Task plans                              |
+| `.claudart/specs/`                | Large-work specifications               |
+| `.claudart/VERSION`               | Upstream commit each layer came from    |
+| `.claude/`, `.codex/`, `.agents/` | Agent rules, skills, and scripts        |
 
 For a local dashboard of your Claude Code usage and cost, see [CLAUDART Insights](https://github.com/vankhaivn/claudart-insights).
 

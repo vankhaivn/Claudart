@@ -10,12 +10,12 @@ Dùng được với Claude Code, Codex hoặc cả hai. Hai công cụ dùng ch
 
 ## Bạn có gì
 
-- **Bắt đầu phiên:** `/cda-start` đưa cho agent trạng thái hiện tại, việc đang mở và lịch sử Git gần đây.
+- **Bắt đầu phiên:** `/cda-start` cho biết việc đang mở, việc đang chờ bạn và lịch sử Git gần đây.
 - **Kế hoạch không bị mất:** mỗi task giữ kế hoạch và quyết định trong một file `TASK.md`, mai làm tiếp được.
 - **Spec cho việc lớn:** duyệt một lần cho cả nhiệm vụ nhiều giai đoạn, rồi để agent chạy tới bước review cuối.
 - **Kiến thức dự án:** các sự thật lâu dài về dự án, tách khỏi rule và khỏi việc tạm thời.
 - **Hồ sơ owner:** cách bạn muốn làm việc, được ghi lại khi bạn sửa agent.
-- **Kiểm tra sức khỏe:** checker chỉ đọc cho cấu trúc bộ nhớ.
+- **Tự lưu bài học:** `/cda-checkpoint` ghi lại điều phiên đã học được và chỗ phiên sau bắt đầu.
 
 ## Cài đặt
 
@@ -27,12 +27,11 @@ curl -fsSL https://raw.githubusercontent.com/vankhaivn/Claudart/main/install.sh 
 
 Thêm flag sau `bash -s --` để chọn thứ cần cài:
 
-| Flag             | Cài gì                                                         |
-| ---------------- | -------------------------------------------------------------- |
-| `--claude`       | Lớp Claude Code (mặc định)                                     |
-| `--codex`        | Lớp Codex                                                      |
-| `--both`         | Cả hai lớp                                                     |
-| `--project-docs` | Module tùy chọn [Project Docs](modules/project-docs/README.md) |
+| Flag       | Cài gì                     |
+| ---------- | -------------------------- |
+| `--claude` | Lớp Claude Code (mặc định) |
+| `--codex`  | Lớp Codex                  |
+| `--both`   | Cả hai lớp                 |
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/vankhaivn/Claudart/main/install.sh | bash -s -- --both
@@ -57,10 +56,7 @@ Các workflow CLAUDART dùng chung tên `cda-` trên cả hai công cụ: gọi 
 | Định nghĩa việc lớn, nhiều phiên  | `/cda-spec <mission>`  | `$cda-spec <mission>`  |
 | Chạy spec đã duyệt                | `/cda-spec-run <slug>` | `$cda-spec-run <slug>` |
 | Lưu trạng thái khi tới điểm dừng  | `/cda-checkpoint`      | `$cda-checkpoint`      |
-| Tạm dừng một cuộc điều tra khó    | `/cda-handoff`         | `$cda-handoff`         |
-| Biến bài học lặp lại thành rule   | `/cda-learn`           | `$cda-learn`           |
 | Giải thích một vấn đề bằng hình   | `/cda-whiteboard`      | `$cda-whiteboard`      |
-| Kiểm tra bản cài                  | `/cda-doctor`          | `$cda-doctor`          |
 | Dọn docs, knowledge và trạng thái | `/cda-tidy`            | `$cda-tidy`            |
 | Cập nhật CLAUDART từ upstream     | `/cda-upgrade`         | `$cda-upgrade`         |
 
@@ -68,15 +64,15 @@ Sửa nhỏ và rõ ràng thì không cần lệnh nào, cứ nhờ thẳng. Xem
 
 ## Thứ gì nằm ở đâu
 
-| File hoặc thư mục      | Chứa                                  |
-| ---------------------- | ------------------------------------- |
-| `.claudart/CONTEXT.md` | Những gì đang đúng ở thời điểm này    |
-| `.claudart/OWNER.md`   | Cách bạn muốn agent làm việc với bạn  |
-| `.claudart/knowledge/` | Sự thật lâu dài về dự án              |
-| `.claudart/tasks/`     | Kế hoạch task                         |
-| `.claudart/specs/`     | Spec cho việc lớn                     |
-| `.claudart/VERSION`    | Commit upstream của từng layer đã cài |
-| `.claude/`, `.codex/`  | Rule, skill và script của agent       |
+| File hoặc thư mục                 | Chứa                                  |
+| --------------------------------- | ------------------------------------- |
+| `.claudart/CONTEXT.md`            | Những gì đang đúng ở thời điểm này    |
+| `.claudart/OWNER.md`              | Cách bạn muốn agent làm việc với bạn  |
+| `.claudart/knowledge/`            | Sự thật lâu dài về dự án              |
+| `.claudart/tasks/`                | Kế hoạch task                         |
+| `.claudart/specs/`                | Spec cho việc lớn                     |
+| `.claudart/VERSION`               | Commit upstream của từng layer đã cài |
+| `.claude/`, `.codex/`, `.agents/` | Rule, skill và script của agent       |
 
 Để xem dashboard usage và chi phí Claude Code trên máy, xem [CLAUDART Insights](https://github.com/vankhaivn/claudart-insights).
 

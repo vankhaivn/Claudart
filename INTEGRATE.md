@@ -1,257 +1,138 @@
-# Integrate CLAUDART with your agent (AI-native install)
+# Integrate CLAUDART With Your Agent
 
-**You are an AI coding agent** (Claude Code, Codex, or similar) and your user linked this file because they want to **adopt or upgrade CLAUDART** in the current project. CLAUDART is a plain-Markdown operating layer for commands or skills, layered memory, persistent work, project knowledge, and specialized agents.
+**You are an AI coding agent** and your user linked this file, or ran `cda-upgrade`, to **adopt or upgrade CLAUDART** in the current project. CLAUDART is a plain-Markdown layer of workflows, rules and project state for Claude Code and Codex. Source: <https://github.com/vankhaivn/Claudart>, branch `main`.
 
-Source of truth: <https://github.com/vankhaivn/Claudart> (branch `main`).
+This is a protocol, not an installer. Follow it from top to bottom. An installer cannot reconcile custom instructions, live state and earlier versions; you can.
 
-This file is a **protocol, not an installer**. Follow it top to bottom. It exists because a fresh-copy installer cannot safely reconcile custom instructions, live state, tasks, specifications, or project knowledge.
+- **Read freely, write only what is approved.** Never overwrite, delete or move content the project authored without showing the change and getting explicit approval.
+- **Derive the difference in this run.** Never assume which version, features or layout the project started from.
+- **"Custom" means authored by the project, not merely different.** A local file that matches an older upstream version is stale: replace it. Never keep an older upstream value, such as a narrower permission or default, as a presumed customization or for safety.
 
-> **Version-agnostic delta rule.** Never assume which CLAUDART release, feature set, or file layout the downstream project started from. Derive the delta during this run from current upstream, the current downstream tree, and upstream history only where history is actually needed.
->
-> **Golden rule — read freely, write only what is approved.** NEVER overwrite, delete, or relocate user-authored content without showing the proposed change and receiving explicit approval. Default to preserving the user's work.
->
-> **"Customized" means user-authored content, not every local difference.** A CLAUDART-shipped file whose local copy merely matches an older upstream state is stale, not custom. Upgrade stale template content; preserve and deliberately re-apply real project-specific additions. Never keep an older upstream value, such as a narrower permission or default, as a presumed customization or for safety; a difference is custom only when evidence shows the project authored it.
->
-> **Mechanical verification first; semantic maintenance only when justified.** Every integration gets a bounded, read-only verification pass. Do not run doctor or tidy merely because files were installed or upgraded. Doctor is conditional and diagnostic; tidy rewrites live docs and state and runs only on a separate user request.
->
-> **Integration validation precedence.** Step 4 governs this integration run. Generic first-run suggestions elsewhere do not make doctor or tidy mandatory here.
+## Step 0 — Diagnose, Then Fetch
 
----
-
-## Step 0 — Diagnose first, then fetch proportionally
-
-1. Work from the project root. Run `git status --short` when Git is available, record unrelated work, and do not disturb it.
-2. Inventory the shared project state and relevant AI paths: `.claudart/`, `.claude/`, `.codex/`, `.agents/skills/`, root or nested `CLAUDE.md`, root `AGENTS.md`, and any overlapping custom commands, agents, rules, memory, tasks, specs, knowledge, or documentation routes in the requested scope.
-3. Resolve the target layers and optional modules:
-   - explicit user choice wins;
-   - otherwise default to the runtime already present;
-   - if neither exists and the active agent runtime makes the choice obvious, state that assumption in the plan instead of asking unnecessarily;
-   - if both are selected, classify each adapter independently and the shared state once;
-   - record explicit module choices or exclusions. A general integration or update request permits recommending relevant modules in Step 2; it does not silently select them for installation, update, or removal.
-4. Classify each selected layer:
-   - **A — Clean adopt:** no meaningful AI operating layer exists yet; a bare loader file is allowed.
-   - **B — Merge into an existing workflow:** the project already has its own agents, commands, rules, memory, or work conventions.
-   - **C — Upgrade an existing CLAUDART install:** recognizable CLAUDART files are already present.
-5. Read `.claudart/VERSION` when present. Each line names the upstream commit its layer was installed or last reconciled from; a missing line or `unknown` means that layer has no recorded base.
-6. Get current upstream into a new, empty directory that belongs to this run alone: the host's session scratch directory when it provides one, otherwise a directory made with `mktemp -d`. Integrations in other projects may run at the same time, so never use a fixed shared path. Below, `<src>` stands for that directory's literal absolute path; write the path itself in every command rather than a shell variable.
-
-   For Scenario A, or the initial pass for Scenario B:
-
-   ```bash
-   git clone --depth 1 --branch main https://github.com/vankhaivn/Claudart <src>
-   ```
-
-   For Scenario C, or whenever a recorded base exists, clone full history. For Scenario B, deepen only when a real collision needs stale-vs-custom evidence:
+1. Work from the project root. Run `git status --short`, note unrelated work and leave it alone.
+2. List the shared state and AI paths: `.claudart/`, `.claude/`, `.codex/`, `.agents/skills/`, every `CLAUDE.md` and `AGENTS.md`, and other commands, agents, rules, memory or work systems that overlap.
+3. Pick the layers: the user's choice first, otherwise the layers already installed, otherwise the runtime you are running in, stated as an assumption in the plan.
+4. Pick the scenario for each layer:
+   - **A — Adopt:** no real AI layer yet; a bare loader file is fine.
+   - **B — Merge:** the project has its own agents, commands, rules or memory.
+   - **C — Upgrade:** CLAUDART files are present.
+5. Read `.claudart/VERSION` when present. Each line names the upstream commit a layer was installed or last reconciled from. A missing line or `unknown` means there is no recorded base.
+6. Get upstream into a new, empty directory that belongs to this run alone: the host's session scratch directory, or one made with `mktemp -d`. Other projects may be integrating at the same time, so never use a fixed shared path. Below, `<src>` stands for that directory's literal absolute path; write the path itself in every command, not a shell variable.
 
    ```bash
    git clone --branch main https://github.com/vankhaivn/Claudart <src>
-   # Or, after a shallow clone:
-   git -C <src> fetch --unshallow
    ```
 
-   When the user names an upstream commit, clone full history and check it out with `git -C <src> checkout --detach <commit>`; stop if `git -C <src> merge-base --is-ancestor <commit> origin/main` fails. That commit is then the current upstream for every step below.
+   When the user names an upstream commit, run `git -C <src> checkout --detach <commit>`, and stop if `git -C <src> merge-base --is-ancestor <commit> origin/main` fails. That commit is then current upstream for every step.
 
-   If cloning is unavailable, fetch current raw files on demand from `https://raw.githubusercontent.com/vankhaivn/Claudart/<main or the named commit>/<path>`. Without history, preserve ambiguous differences and show the exact uncertainty instead of guessing.
+   If cloning is impossible, fetch the raw files you need from `https://raw.githubusercontent.com/vankhaivn/Claudart/<main or the commit>/<path>`. Without history, keep ambiguous differences and show exactly what is uncertain.
 
-7. Inspect the current `modules/` inventory and brief module descriptions. Recommend a module when the request or observed project gives it a concrete purpose; for example, existing discovery material or competing documentation owners can make Project Docs relevant. Respect an explicit core-only scope or module exclusion. This does not require a full docs audit or loading every module's detailed references.
-8. Enumerate the actual selected core-layer and proposed optional-module payload from current upstream. Read `install.sh` as a payload and relocation reference, plus the loaders and every file in the proposed dependency closure. README, workflow, and contributing docs are orientation only; read them only when a real ambiguity requires them.
-9. Treat `install.sh` as a payload reference, not a merge tool. Do not execute it during Scenario B or C, do not use `--force`, and do not run any write-capable maintenance workflow before approval.
+7. List the real payload of the selected layers from `<src>`. Use `install.sh` to see what is shipped and where it lands. Do not run it in scenario B or C, and never with `--force`.
 
-## What CLAUDART contains
+## What CLAUDART Contains
 
-This map is orientation only; the current source tree and its references are authoritative.
+Orientation only; the source tree is authoritative.
 
-**Shared project state** (`.claudart/`, required in every installation):
+- **Shared state, `.claudart/`:** `OWNER.md`, `CONTEXT.md`, append-only `JOURNAL.md`, an optional `LATER.md`, `knowledge/`, `tasks/`, `specs/`, and `VERSION`, one `<layer>: <commit>` line for each installed layer (`claude`, `codex`), written only by the installer and this protocol. Upstream ships empty seeds; everything else there belongs to the project.
+- **Claude layer:** root `CLAUDE.md` (from `.claude/CLAUDE.md`, not installed a second time under `.claude/`), `.claude/rules/`, `.claude/references/`, `.claude/scripts/` and `.claude/skills/cda-*`.
+- **Codex layer:** root `AGENTS.md` (from `.codex/AGENTS.md`), `.codex/guidelines/`, `.codex/references/`, `.codex/scripts/`, `.codex/config.toml` and `.agents/skills/cda-*`.
 
-- `OWNER.md`, `CONTEXT.md`, append-only `JOURNAL.md`, and the optional single-use `HANDOFF.md`;
-- `knowledge/INDEX.md` plus project-owned maps and topics;
-- `tasks/` and `specs/`, with indexes, complete workspaces, archives and artifacts;
-- `VERSION`, install metadata with one `<layer>: <commit>` line per installed payload (`claude`, `codex`, `project-docs/claude`, `project-docs/codex`). Only the installer and this protocol write it.
+Both layers use the same state. Only the current format is supported, and upstream ships no compatibility or migration code. Report work kept in an older format and leave its files as they are; converting or moving them needs its own approval.
 
-Only empty seeds are distributed. Existing state is project-owned and preserved even during a forced adapter refresh. Never install a handoff or upstream work record. The state directory is not auto-imported; startup reads bounded indexes and metadata, with details on demand.
+## Step 1 — Work Out the Difference
 
-**Claude adapter** (root `CLAUDE.md` + `.claude/`):
+Sort what you find into four kinds:
 
-- `.claude/CLAUDE.md` is the source template for the canonical downstream root `CLAUDE.md`; do not install a duplicate under `.claude/`;
-- `.claude/skills/` (one folder per workflow, with any bundled scripts or references), `.claude/agents/`, path-scoped `.claude/rules/`, conditional `.claude/references/`, and read-only helpers under `.claude/scripts/`: the checkers and the transcript digest.
+- **Template files** track upstream: skills, rules, guidelines, references, scripts, config.
+- **Loaders and routers** mix both: keep the project's routes and order.
+- **Live state** is everything under `.claudart/`: preserve it.
+- **Project content** is anything the project authored for itself: preserve it.
 
-**Codex adapter** (`.codex/` + `.agents/skills/`):
+**Scenario A.** Add the payload and the empty seeds. Splice CLAUDART's routes into an existing loader instead of replacing it.
 
-- native skills under `.agents/skills/cda-*`, including referenced support files;
-- `.codex/guidelines/`, `.codex/references/`, `.codex/scripts/`, `.codex/agents/`, and `.codex/config.toml`;
-- `.codex/AGENTS.md` as the source template for the canonical downstream root `AGENTS.md`.
+**Scenario B.** For each CLAUDART concept: a path only upstream has is an addition; the same concept in another file is a choice for the user (keep one, merge, or keep both with distinct triggers); the same filename is a merge that keeps the project's content. Two systems must never silently own the same job. Bring everything an accepted concept needs, including the files that route to it or check it.
 
-**Optional modules:** install only when selected. Project Docs lives under `modules/project-docs/` in upstream; overlay its `.claude/` and/or `.agents/` payload at the downstream root for the selected runtimes. This adds `.claude/skills/cda-project-docs/` or `.agents/skills/cda-project-docs/` with their references and templates. Do not copy the module's source wrapper or packaging README into the project. It supplies documentation-lifecycle guidance; it does not install a documentation tree or own a project's existing documentation by default.
+**Scenario C.** With a recorded base, compare three versions of each template file: the base (`git -C <src> show <base>:<source-path>`), the local file and current upstream. Map relocated paths, such as root `CLAUDE.md` to `.claude/CLAUDE.md`.
 
-Include the selected module's output templates and filled examples in its resource closure, retaining their module-relative paths. They are reusable authoring resources, not live project docs: do not instantiate templates or apply the example snippets during integration. Preserve custom resource edits under the same reconciliation rules as other instructions.
+- Local equals base: stale. Take upstream verbatim.
+- Local differs from base: only that difference is project content. Carry it onto current upstream, for example with `git merge-file`, and show any conflict.
+- Cite the reason for each group of upstream changes from `git -C <src> log --format='%h %s%n%b' <base>..HEAD -- <source-path>`.
 
-When integrating both adapters, preserve intent parity without forcing byte identity where tool mechanics differ. Both loaders use `.claudart/` as the single state authority and the actual host's tools for execution. Switching adapters preserves task/spec scope, approval, evidence and review gates; provenance metadata does not select a store. No fallback store or automatic multi-writer synchronization is installed.
+Without a base, point to the exact lines you believe the project authored and check them against history:
 
-Task workspaces use `.claudart/tasks/YYYY-MM-DD-NNN-<slug>/TASK.md` and `.claudart/tasks/done/<task-id>/TASK.md`. `TASK.md` is the only required file; `artifacts/` is created only for a concrete task need. Install only empty task seeds, never live upstream tasks or test fixtures. Preserve downstream workspace contents and storage/Git policies; do not bulk-read, extract, or normalize attachments during integration.
+```bash
+git -C <src> log --all --follow -- <path>
+git -C <src> log -S'<distinctive local phrase>' --all -- <path>
+```
 
-The current upstream format is the standard: Claude uses root `CLAUDE.md` downstream, with `.claude/CLAUDE.md` retained only as the upstream source template. No compatibility layer or migration framework is installed; downstream projects adapt existing work to the current format deliberately. Report format mismatches and preserve the original files; any requested relocation still requires the explicit, path-specific approval below. Merely upgrading commands does not authorize moving or deleting task history.
+A path without any history may have been installed from another upstream folder. Search by name before calling it project content:
 
-## Step 1 — Derive the current delta
+```bash
+git -C <src> log --all --name-status -- '*<file or folder name>*'
+```
 
-Before proposing writes, distinguish:
+If it is still ambiguous, ask about those lines, showing the commit that introduced the current value. Never settle it by keeping the older one.
 
-- **template-owned protocol:** commands, skills, rules, guidelines, agents, scripts, config, and other files intended to track current upstream;
-- **merge-owned indexes:** loaders and indexes whose project routes and ordering must be preserved;
-- **live state:** shared `.claudart/OWNER.md`, `.claudart/CONTEXT.md`, `.claudart/JOURNAL.md`, handoffs, task workspaces and attachments, spec bodies and mission folders, knowledge topics/maps, and equivalent project-owned state;
-- **project-owned custom content:** instructions or workflows authored specifically for this project.
+**What upstream no longer ships.** Find out from history whether a path was renamed, merged into another or dropped.
 
-Treat an optional module as a selected dependency closure, separate from the core layer. Classify existing discovery commands and references using the stale-vs-custom test below. List any proposed retirement in the reconciliation plan, identifying its replacement or the chosen core-only outcome. Generated discovery output, `docs/project/`, and other project documentation are live project-owned content; retiring a template command does not authorize deleting its output.
+- An unmodified template file is retired. Name what replaces it, or say that nothing does.
+- A customized one is not retired silently: show the project's own lines and propose where they go.
+- What a retired workflow produced, such as documents, stays. Retiring a tool never authorizes deleting its output.
+- A state file the current contract does not name will never be read again. Read it now, even when the installed skill says to leave it alone, and propose moving its unresolved content to the state file that owns such content today, for example under Start Here in `CONTEXT.md` or in the task it belongs to. Without that approval, keep the file and report it.
+- Search the whole project for the name of each retired path, workflow and agent, and for headings or section numbers a rewritten file no longer has. Point the project's own references at what replaced them.
 
-### Scenario A — Clean adopt
+**Generated indexes.** When current upstream generates a file the project has written by hand, such as a task index, look for content the generator would drop and propose where it goes. Move it there first, then run the generator and check that its diff drops nothing else.
 
-Copy the current shared seeds once, selected adapter payload, and approved optional-module payload. Splice CLAUDART routes into any existing canonical or overlapping loader; never replace project-authored loader content. For missing live-state files, create only the current empty seed/header. For Claude, place the source template `.claude/CLAUDE.md` at the canonical downstream root `CLAUDE.md`; treat an existing downstream `.claude/CLAUDE.md` as a legacy same-concept/different-file collision that must be reconciled or explicitly retired, not left as a competing loader. For Codex, place `.codex/AGENTS.md` at root `AGENTS.md` and avoid competing loaders.
+## Step 2 — Present the Plan and Wait
 
-Scenario A is the fast path: do not inspect full history and do not schedule doctor or tidy when Step 4 verification can prove the installation mechanically.
+Show the plan in the user's language, starting with what will change for them. Then list:
 
-### Scenario B — Merge into an existing workflow
+- the layers and the scenario of each;
+- every path to replace, merge, relocate, retire or review, and why. Files added or replaced verbatim may be grouped by folder with a count;
+- for each merge, what comes from upstream and what is kept; for each retirement, what replaces it;
+- the state files, marked as preserved, and any content moved between them, any header replacement or `VERSION` change;
+- the verification you will run, and that the verified result becomes one local commit, so the user can ask to see the diff first.
 
-For each current CLAUDART concept:
+Wait for explicit approval. It covers this plan only, not cleanup you discover later.
 
-- **Upstream-only path** → propose adding it and explain its role.
-- **Same concept, different file** → do not overwrite; propose keeping one, merging responsibilities, or keeping both under distinct names and triggers.
-- **Same filename** → merge sections, preserving project-authored content and ordering.
-- **Competing memory or work system** → map responsibilities and let the user choose one authority; never silently leave two systems owning the same job.
-- **Project-only path** → preserve it unless retirement or relocation is explicitly approved.
+## Step 3 — Apply Only What Was Approved
 
-Derive the complete dependency closure for each accepted core concept and selected module from current upstream. Include every selected-layer file that defines, routes, invokes, validates, installs, or mirrors it. Preserve unselected module paths and unrelated legacy discovery or documentation content.
+- Check `git status --short` again and protect unrelated or parallel work.
+- Keep template files verbatim unless a merge was approved. Prefer moving project additions into project-owned rules, knowledge or loader sections, so the next upgrade is clean.
+- Splice loaders and routers; never replace the project's routes or their order.
+- Leave live state alone: never overwrite `OWNER.md`, `CONTEXT.md` or `JOURNAL.md`, and never replace task or spec workspaces, attachments, knowledge topics or maps. Three exceptions, when the approved plan names them:
+  - move unresolved content out of a file nothing reads any more, or out of an index that is now generated. This only adds to the receiving file;
+  - in `OWNER.md`, `CONTEXT.md` and open tasks and specs, replace the name of a retired path or workflow, or a pointer to a file this run emptied, and leave the rest of the entry as it is;
+  - replace the comment block at the top of a state file when it differs from the current seed and the project did not write it, without touching a heading or an entry.
+- Respect what the project deliberately left out, such as an excluded skill. Do not bring it back.
+- Set `.claudart/VERSION` to `git -C <src> rev-parse HEAD` for each layer that is now fully reconciled, including a layer whose payload did not change since its base. Leave a partly reconciled layer's line as it is, remove the line of a payload whose files were all retired, and keep every other line.
+- Do not touch `.env`, secrets, ignored private files or unrelated files.
+- If an unplanned conflict or write appears, stop before it and present an amended plan.
 
-### Scenario C — Reconcile an existing CLAUDART install
+## Step 4 — Verify and Commit
 
-Diff the actual installed state against current upstream; do not assume all local files came from one revision. Classify every relevant core path and selected module path:
+Verification writes only inside `<src>` or another directory this run created, never in the project.
 
-- **Equivalent** → keep and record `unchanged`.
-- **Upstream-only** → inspect references and, when needed, history to distinguish an addition from a rename, move, split, consolidation, or replacement.
-- **Stale template copy** → local content matches an earlier upstream state and has no user-authored additions; propose replacing it with current upstream verbatim.
-- **Genuinely diverged** → use current upstream as the base and deliberately re-apply or relocate the exact project-authored additions.
-- **Downstream-only** → preserve project-authored paths; for former template paths, propose an explicit relocation or retirement and identify the current owner.
-- **Live state** → preserve its body; reconcile only its current contract or routing through the workflow that owns it.
-
-When the layer has a recorded base, compare three versions of each template-owned path: the base (`git -C <src> show <base>:<source-path>`), the local file, and current upstream. Map each installed path to its upstream source, for example root `CLAUDE.md` to `.claude/CLAUDE.md` and Project Docs files to `modules/project-docs/<path>`.
-
-- Local equals base → stale; propose current upstream verbatim.
-- Local differs from base → only that difference is project content; carry it onto current upstream (for example with `git merge-file`) and show any conflict.
-- For every path upstream changed, cite the reason from `git -C <src> log --format='%h %s%n%b' <base>..HEAD -- <source-path>` in the plan.
-
-Without a recorded base, apply the stale-vs-custom test narrowly:
-
-1. Never call a file custom merely because it differs from current upstream.
-2. Point to the exact local lines believed to be user-authored.
-3. Use history only for the relevant path or phrase, for example:
+1. Run `git status --short`, `git diff --name-status` and `git diff --check`. Every changed path was approved, every approved change was made, and unrelated work is untouched.
+2. Compare each file meant to be verbatim with upstream using `cmp`. Unexplained drift is a failure.
+3. Merged loaders and routers contain both the current CLAUDART routes and the project's own sections. Claude `@` imports resolve relative to the file that holds them. Every referenced skill, rule, script and path exists, no project file outside archived work and append-only records names a retired path, workflow or agent, and nothing loads `JOURNAL.md` automatically.
+4. State bodies are unchanged except for the approved moves and names; a replaced comment block changed nothing below it.
+5. Run the trusted upstream checker for each selected layer. It covers structure, metadata, local references and size, and runs the knowledge checker itself:
 
    ```bash
-   git -C <src> log --all --follow -- <path>
-   git -C <src> log -S'<distinctive local phrase>' --all -- <path>
+   bash <src>/.claude/scripts/doctor-check.sh --root "$PWD" --layer claude
+   bash <src>/.codex/scripts/doctor-check.sh --root "$PWD" --layer codex
    ```
 
-4. If local content matches a past upstream state and contains no project-specific addition, it is stale.
-5. If evidence remains ambiguous, show the specific lines with the upstream commit that introduced the current value and ask about those lines, not the entire file. Never resolve the ambiguity by keeping the older value.
+   Exit `0` means the mechanical checks passed, `1` means findings and `2` means it could not finish; `--help` says what is covered. Report findings about existing state instead of fixing them here.
 
-Produce a reconciliation report covering unchanged, upstream-only, stale replacements, genuine custom merges, moves or consolidations, retirement candidates, preserved downstream-only paths, untouched live state, and review-needed ambiguities. Preserve every live knowledge topic, map, project-specific route, and unselected module. Do not retire customized legacy discovery or `docs/project/` content merely because current upstream no longer ships it; inspect it only when that retirement is in scope and identify its replacement owner.
+6. When instructions were merged, or content moved between rules, knowledge and state, read the changed files and what they route to once more, looking for two instructions that disagree.
 
-## Step 2 — Present the plan and wait
+Fix a failure immediately only when the fix is inside the approved plan. Anything else needs a new approval.
 
-Before writing, classify the planned result under these actions:
+When verification passes, commit only the approved paths as one local commit in the project's message convention, unless the project's Git policy or the user forbids it or the user asked to see the diff first. Never push or merge.
 
-- `add`;
-- `replace verbatim`;
-- `merge`;
-- `relocate`;
-- `retire`;
-- `preserve unchanged`;
-- `skip`;
-- `review-needed`.
+Report what changed for the user, what was preserved, retired or left for review, the checks and their results, and the commit. Integration never cleans the project's documents or state. When they need it, suggest `cda-tidy` as a separate request in a new session, where the updated instructions are loaded.
 
-List the selected layers and optional modules, then exact paths for every write, merge, relocation, retirement, or ambiguity. Unchanged paths may be grouped by tree and count. For a collision-free Scenario A tree copied verbatim, you may report it as one grouped add with a generated file count instead of explaining every file; still list loader placement and live-state seeds separately. Any collision or non-verbatim action must be path-specific.
-
-Separate requested module changes from optional recommendations. For each recommendation, state the project-specific reason, runtime files it would add or change, and whether later `adopt` work would be useful. Ask the user to include or exclude it when approving the plan; an already explicit choice needs no repeat confirmation. Only modules included in the approved plan may change. Installing Project Docs does not itself authorize generating, moving, or compacting live docs or knowledge.
-
-For each merge, identify what current upstream content will be introduced and what downstream content will be preserved or relocated. For each retirement, identify the replacement or current owner. Mark live-state files explicitly as preserved.
-
-Also state the validation profile: mandatory fast verification, any already-justified targeted semantic review, whether a full doctor trigger exists, and that tidy will not run as part of integration. Say that the verified writes will become one local commit, so the user can ask to review the diff first instead.
-
-Wait for explicit approval before writing. Approval for this plan does not pre-approve additional normalization discovered later.
-
-## Step 3 — Apply only the approved change
-
-- Re-check `git status --short` and protect unrelated or parallel work.
-- Apply the approved dependency closure atomically per concept where practical.
-- Do not add, remove, or update an optional module unless that module was explicitly selected in the approved plan.
-- Keep template-owned files verbatim unless an explicit merge was approved.
-- Prefer relocating project-specific additions to project-owned rules, guidelines, knowledge, or loader sections so core protocol files can track upstream cleanly.
-- Splice loaders and indexes; never wholesale-replace project routing or ordering.
-- Never overwrite existing `OWNER.md`, `CONTEXT.md`, or `JOURNAL.md`; never import, overwrite, or create `HANDOFF.md`; never replace task workspaces or attachments, spec mission folders, knowledge topics, or maps with template content.
-- The one exception is a state file's header, the instructions before its first entry. When the header of `OWNER.md`, `CONTEXT.md`, or `JOURNAL.md` differs from the current seed and is not project-authored, list replacing only that header in the plan; every entry stays byte-identical.
-- Create only missing seeds, indexes, or placeholders that were listed and approved.
-- Set `.claudart/VERSION` to the upstream commit used (`git -C <src> rev-parse HEAD`) for each layer fully reconciled to current upstream, keeping every other line. A selected layer whose payload upstream did not change since its recorded base is fully reconciled too. Leave a partially reconciled layer's line unchanged. List this write in the plan.
-- Do not touch `.env`, secrets, ignored private files, or unrelated project files.
-- If an unplanned conflict or required write appears, stop before that write and present an amended path-level plan.
-- Do not commit during the writes; Step 4.4 commits after verification. Never push or merge.
-
-## Step 4 — Validate and hand off
-
-### 4.1 Mandatory fast verification — read-only
-
-Run bounded mechanical checks against the selected layers and changed dependency closure. Validation may write inside `<src>` or another directory this run created, but it must not mutate the project tree.
-
-1. Check scope and patch integrity:
-
-   ```bash
-   git status --short
-   git diff --name-status
-   git diff --check
-   ```
-
-   Skip Git-specific checks only outside a Git repository. Confirm every changed path was approved and unrelated changes remain untouched.
-
-2. Confirm every approved add, replacement, merge, relocation, and retirement reached its intended final path.
-3. Compare every supposedly verbatim template-owned file with current upstream using `cmp`, checksums, or `git diff --no-index`, accounting only for approved relocation. Any unexplained drift fails verification.
-4. For merged loaders and indexes, confirm both the required current CLAUDART routes and the project-authored sections identified in the plan remain present. Resolve actual Claude `@` imports relative to each importing file, including nested targets: `@.claude/rules/ai-behavior.md` is relative to the installed root `CLAUDE.md`. Preserve conditional plain routes and narrow rule scopes; do not make every workflow global or require an automatic import for every rule. An intentionally empty task/spec seed may have no glob matches. Verify core and selected module references are included in the dependency closure and installed at the paths used by their entrypoints.
-5. Confirm referenced commands, skills, rules, guidelines, agents, scripts, indexes, and config paths exist; no loader, rule, or guideline auto-loads `JOURNAL.md` or `HANDOFF.md`; existing live-state bodies were not replaced, and an approved header replacement changed nothing below that header; changed shell scripts pass `bash -n`; changed command/skill/agent/rule/guideline frontmatter still satisfies the current upstream contract; and mirrored contracts remain consistent when both layers changed.
-6. Run the current upstream read-only `doctor-check.sh` for each selected layer. This provides the mechanical structure, metadata, local-reference, and size baseline, and invokes the existing knowledge checker once. Do not run knowledge validation separately afterward. With the current interface:
-
-   ```bash
-   bash <src>/.claude/scripts/doctor-check.sh \
-     --root "$PWD" --layer claude
-
-   bash <src>/.codex/scripts/doctor-check.sh \
-     --root "$PWD" --layer codex
-   ```
-
-   Run only selected layers. Keep the trusted source scripts and their adjacent helpers together; do not execute an unreviewed downstream checker copy. If current upstream `--help` differs, follow it instead. Exit `1` means findings; exit `2` means incomplete verification or a runtime/usage failure. Exit `0` covers the declared mechanical checks, not semantic correctness. Use the report for checks it covers above, and inspect only the remaining patch-specific obligations; do not duplicate its scan. Additional project Markdown is opt-in with `--include`, and is not required merely because integration occurred.
-
-A mechanical failure may be fixed immediately only when its fix is already inside the approved plan. Any additional write requires a new proposed diff and explicit approval.
-
-### 4.2 Semantic review and doctor are conditional
-
-Do **not** run doctor solely because integration occurred. If fast verification passes and none of the triggers below exists, stop after the fast verification. Scenario A defaults to this fast path; Scenario B and C also use it for purely mechanical additions, verbatim stale-template replacements, and approved relocations that do not change semantic ownership.
-
-When semantic judgment is needed, first review only the changed files and their dependency closure. Run the selected layer's full read-only doctor once only when at least one trigger exists:
-
-- competing instructions, routing, memory, or work systems were merged;
-- project-authored content moved between rules/guidelines, knowledge, state, tasks, specs, or loaders;
-- rule scope, agent responsibility, task/spec lifecycle, or knowledge ownership changed semantically;
-- history left a material `review-needed` ambiguity;
-- deterministic verification found a problem that cannot be decided mechanically;
-- the affected contract is repository-wide;
-- the user explicitly requested a full health audit.
-
-When triggered, run `/cda-doctor` for Claude or `$cda-doctor` for Codex. Doctor is diagnostic only. Report findings; do not turn them into automatic writes.
-
-### 4.3 Tidy is a separate request
-
-Never run `/cda-tidy` or `$cda-tidy` as part of integration. Integration preserves live state and project docs; cleaning them is a separate request the user makes after the integration is committed, in a new session so the updated instructions are loaded. When doctor findings or the user's goals point to that cleanup, say so in the report.
-
-### 4.4 Report the result
-
-Summarize the scenario, selected layers and modules, paths added/replaced/merged/relocated/retired/preserved/skipped/review-needed, verification commands and results, why doctor was or was not run, and any normalization still awaiting approval. When verification passes and the project is a Git repository, commit only the approved integration paths as one local commit in the repository's message convention, unless the repository's Git policy or the user's instructions forbid it or the user asked to review the diff first. Report the commit, or why the integration stays uncommitted.
-
-This protocol is idempotent: a later run derives a fresh delta from the then-current upstream and downstream state.
-
-## Cleanup
-
-After all comparisons and validation are complete, remove `<src>` and any other directory this run created, by their literal paths. Never remove a directory this run did not create.
+Finally remove `<src>` and any other directory this run created, by literal path. Never remove a directory this run did not create.
