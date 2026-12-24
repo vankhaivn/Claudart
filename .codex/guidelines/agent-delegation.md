@@ -44,6 +44,7 @@ A consult is one read-only question to a profile above the ceilings, and it runs
 
 - A worker may see all, part or none of the conversation, so give it a self-contained assignment: the outcome and its limits, the files it may edit or the read-only question, how to return changes, and what evidence to report. Say that it is the worker for this unit, not the control session, and that inherited history is only reference.
 - Give parallel writers separate files, and tell them not to revert or overwrite others' work.
+- Do not run more parallel workers than a shared serial resource, such as a render queue, a build lock or one device, can serve promptly. They add no speed, and a worker that waits past its prompt cache's lifetime pays to write its whole context again. Let workers prepare the work and return the command, and run the long job from the parent.
 - While a delegate runs, do other work that needs nothing from its output. Do not redo its question, and do not read silence as failure; inspect or steer it before taking over.
 - Know whether the worker shared your filesystem. If it did, its edits are already there: read the diff. If it worked in isolation, review the patch before applying it. Subagents do not commit, merge or push; the parent does, under `.codex/guidelines/git-workflow.md`.
 - Verify the combined result, treat returned facts as evidence to check, and consume every required result before calling the work complete.
