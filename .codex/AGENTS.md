@@ -23,7 +23,7 @@ Knowledge holds what earlier sessions established that the code and the project'
 
 - `.codex/guidelines/code-health.md` when changing or reviewing code or tests, and before starting a job expected to run longer than about ten minutes.
 - `.codex/guidelines/git-workflow.md` before staging, committing or naming a branch.
-- `.codex/guidelines/task-management.md` when creating, running, resuming or closing a task, and when direct work reaches a second session, a second round of review or a decision later work must respect. Small, clear work needs none.
+- `.codex/guidelines/task-management.md` when creating, running, resuming or closing a task, and when direct work is about to run for hours or unattended, or reaches a second session, a second round of review or a decision later work must respect. Small, clear work needs none.
 - `.codex/guidelines/spec-workflow.md` when writing or running a spec.
 - `.codex/guidelines/agent-delegation.md` before giving work to a subagent and when using its result.
 - `.codex/guidelines/knowledge-management.md` when looking up or judging project knowledge.

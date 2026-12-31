@@ -12,6 +12,7 @@ A task is a workspace, `.claudart/tasks/YYYY-MM-DD-NNN-<slug>/`, whose `TASK.md`
 ## When to Use One
 
 - Small, clear work needs no task, and the number of files is not a reason. Use one when the user asks, or when decisions, interruption or review need a plan that lasts.
+- Create one before starting work that will run for hours or unattended.
 - Check again as direct work grows. A second session, an owner decision later work must respect, or a second round of review means it needs a task now.
 - One task is one outcome that can be accepted at once. Parts that can be accepted separately become sequential tasks, or a spec when they need one approval across phases. Never run a task and a spec over the same work.
 - A task is not a small spec: no required proof of concept, interview, phases or extra review rounds.
@@ -107,6 +108,7 @@ Do not invent a "user confirms it works" criterion. Passing tests never waive a 
 
 A task is finished when every step and criterion is truthfully checked and the project's required checks pass. Finish all verification you can do before asking the user for anything, and never hand unfinished checks over.
 
+- When the work replaces an existing part, list what the old one did and check each item in the new one before handing it over. Name what was left out on purpose.
 - Only the owner of a criterion may waive or move it: leave the box unchecked, strike the text through, and add the reason, who decided and the receiving task id. Any other open box keeps the task open.
 - Only the user defers in-scope work found along the way. Finish it or put it to the user as a decision, and do not close the task while one is open.
 - **`reviewer: agent`:** write Outcomes with the evidence, set `done` and archive.

@@ -16,7 +16,3 @@ Never record secrets or account identifiers. -->
 ## Approvals and Pacing
 
 - _(none)_
-
-## Avoid
-
-- _(none)_
