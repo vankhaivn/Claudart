@@ -29,7 +29,7 @@ Write these yourself, without asking first, and report each one so the user can 
 - **A way of working** becomes a rule only when the mistake really happened and the better way was verified. Sharpen the sentence that already covers it instead of adding one, state it once in plain words, and add nothing a capable model would do anyway. When a script, test or hook could catch the mistake, propose that instead. A new rule file needs `paths: [...]`, `description`, `when_to_use` and `tags: [...]` frontmatter, with narrow paths, and a route in `CLAUDE.md`.
 - **A fact, trap or solved problem** goes through step 4.
 
-If a remark may cover only the case at hand, ask in the report whether it should stand, and keep it in `CONTEXT.md` until the user answers.
+If a remark may cover only the case at hand, ask now whether it should stand, as a choice where the runtime can show one. Without an answer it covers that case only; do not carry the question in `CONTEXT.md`.
 
 ## 4. Give Every Fact a Verdict
 
@@ -62,14 +62,14 @@ Overwrite it with what is true now, in at most 8 KB. One short sentence for each
 
 - A task or spec pointer carries an item only when that file states it. Every waiting item from step 1 ends here, in its task or spec, or is dropped because it was resolved or the user said so.
 - State outside the repository, such as a deployment or data, carries the date it was seen.
-- If the draft is over the limit, move detail to the task, spec, knowledge or document that owns it. Do not drop unresolved work to fit.
+- If the draft is over the limit, move detail to the task, spec, knowledge or document that owns it. Do not drop unresolved work, or a limit the user set, to fit.
 - Something to pick up at a later date goes to `.claudart/LATER.md`, one line each: `- YYYY-MM-DD | <what> | <task, spec or link>`. Session start shows a line once its date has come. Remove a line when it is taken up.
 
 ## 6. Journal and Friction
 
 `.claudart/JOURNAL.md` is append-only, one short line for each entry: `YYYY-MM-DD | decision|friction | <summary>`. Record a decision made outside any task or spec. Tasks, specs and Git keep the rest.
 
-Look back for work that cost far more than what it served: a procedure or access path an earlier session also had to work out, a chain of manual steps the user drove message by message, or a long job they had to ask about. Append at most two `friction` lines with the work and its cost, and search earlier `friction` lines for the same work. When it recurred or was clearly costly, propose the smallest change that would remove it. Build nothing: the user decides.
+Look back for work that cost far more than what it served: a procedure or access path an earlier session also had to work out, a chain of manual steps the user drove message by message, or a long job they had to ask about. Append at most two `friction` lines, the costliest first, with the work and its cost, and search earlier `friction` lines for the same work. When it recurred or was clearly costly, propose the smallest change that would remove it, after checking that no existing tool, guide or rule already does. Word it for someone who did not follow the session: what happened, what it cost, what would change. Build nothing: the user decides.
 
 ## 7. Finish
 
@@ -78,7 +78,7 @@ Run `bash .claude/scripts/state.sh index`; it rebuilds both indexes and prints w
 Then report in plain words, without file inventories:
 
 - where the next session starts and what waits on the user;
-- each lesson written and where, and any remark you need them to confirm;
+- each lesson written and where, and any remark that covers only this case because they did not answer;
 - the facts written, kept as candidates or rejected, with the reason;
 - the friction proposal, if any, and stale work that needs their decision;
 - one line suggesting `/cda-tidy` when `docs/product.md` still holds finished work or has grown past about 8 KB;
