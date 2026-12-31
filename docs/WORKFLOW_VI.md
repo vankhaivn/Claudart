@@ -95,13 +95,13 @@ Khi mọi thứ đạt, agent dừng ở `awaiting-final-review`. Chỉ bạn m�
 
 Danh sách task và spec (`tasks/index.md`, `specs/INDEX.md`) do script sinh ra từ chính các file công việc. Không ai sửa tay.
 
-**Hồ sơ owner.** Khi bạn sửa agent hoặc nêu một ưu tiên lâu dài, agent thêm một dòng có ngày vào `OWNER.md` và báo cho bạn. Nếu điều bạn sửa thuộc một mảng đã có rule của dự án thì agent ghi vào rule đó. Một lần cho phép duy nhất không bao giờ bị ghi thành cho phép thường trực. Khi một dòng trong hồ sơ khiến agent dừng lại hay chọn cách khác, agent nêu tên dòng đó để bạn sửa nếu nó không còn đúng. Chỉ dẫn hiện tại của bạn luôn thắng file này.
+**Hồ sơ owner.** Khi bạn sửa agent hoặc nêu một ưu tiên lâu dài, agent thêm một dòng có ngày vào `OWNER.md` và báo cho bạn. File này chỉ giữ điều đúng với mọi việc. Điều thuộc riêng một mảng thì vào rule của mảng đó, sự thật thì vào knowledge, còn mô tả sản phẩm thì vào tài liệu của nó. Một lần cho phép duy nhất không bao giờ bị ghi thành cho phép thường trực. Khi một dòng trong hồ sơ khiến agent dừng lại hay chọn cách khác, agent nêu tên dòng đó để bạn sửa nếu nó không còn đúng. Chỉ dẫn hiện tại của bạn luôn thắng file này.
 
 **Knowledge.** Một sự thật thuộc về đây khi nó vẫn đúng và hữu ích dù ngày mai task hiện tại bị hủy, và chưa có code, schema hay tài liệu nào nói. Lỗi đã giải quyết mà có thể gặp lại thì ghi theo triệu chứng, kèm nguyên nhân và môi trường đã được sửa hay chưa. Agent tra ở đây trước khi điều tra bất cứ điều gì.
 
 **Tài liệu dự án.** Dự án mới bắt đầu bằng một trang, `docs/product.md`: mục tiêu, dành cho ai, hướng đi, điều sẽ không làm và cột mốc lớn kế tiếp. Trang về kiến trúc, phát triển hay vận hành chỉ thêm khi có điều cần nói mà code không cho thấy. Bạn quyết định nội dung các trang này; điều agent tìm ra thì vào knowledge. Cột mốc xong thì rời khỏi trang, lịch sử do Git giữ. Dự án đã có tài liệu đang được duy trì thì giữ nguyên bố cục của nó.
 
-**Dọn dẹp.** `/cda-tidy` dọn tài liệu, knowledge và trạng thái hiện tại khi chúng đã cũ hoặc nhiễu. Mỗi lần chỉ xem phần đã đổi kể từ lần trước, và checkpoint sẽ gợi ý chạy khi trang sản phẩm quá dài.
+**Dọn dẹp.** `/cda-tidy` dọn tài liệu, knowledge và trạng thái hiện tại khi chúng đã cũ hoặc nhiễu. Lệnh này cũng chuyển các dòng trong `OWNER.md` thuộc riêng một mảng về đúng chỗ. Mỗi lần chỉ xem phần đã đổi kể từ lần trước, và checkpoint sẽ gợi ý chạy khi trang sản phẩm quá dài.
 
 **Kiểm tra.** Một script chỉ đọc tìm cấu trúc, metadata và liên kết hỏng. Nó không biết một phát biểu có đúng hay không. Chạy dòng ứng với từng lớp bạn đã cài:
 

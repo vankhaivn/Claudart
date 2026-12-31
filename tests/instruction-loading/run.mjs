@@ -350,11 +350,11 @@ try {
     const ownerSeed = read(join(root, ".claudart/OWNER.md"));
     assert.deepEqual(
       [...ownerSeed.matchAll(/^## (.+)$/gm)].map((match) => match[1]),
-      ["Owner and People", "Communication", "Approvals and Pacing", "Avoid"],
+      ["Owner and People", "Communication", "Approvals and Pacing"],
     );
     assert.deepEqual(
       ownerSeed.split("\n").filter((line) => line.startsWith("- ")),
-      Array(4).fill("- _(none)_"),
+      Array(3).fill("- _(none)_"),
       "The owner profile seed ships without entries",
     );
     for (const adapter of [".claude", ".codex"])
